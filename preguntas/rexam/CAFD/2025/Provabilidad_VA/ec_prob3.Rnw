@@ -1,0 +1,78 @@
+<<echo=FALSE, results=hide>>=
+
+# Ai: tamaño paquete: 1: individual, 2: normal, 3: familiar
+# B: paquete estropeado
+
+# Datos enunciado--------.
+  p = seq(0.1, 0.45, 0.05)
+  Ai = sample(p, 2)
+  A1 = Ai[1]
+  A2 = Ai[2]
+  A3 = 1-sum(Ai)
+
+  p = seq(0.05, 0.95, 0.05)
+  BAi = sample(p,3)
+
+  BA1 = BAi[1]
+
+  BA2 = BAi[2]
+
+  BA3 = BAi[3]
+# --------------------.  
+  
+   
+    
+solution = list()
+options = as.list(rep('',2))
+cloze_type = as.list(rep('num',2))
+
+# PREGUNTAS -----
+  
+  ## P(B)
+  
+  B = BA1*A1 + BA2*A2 + BA3*A3
+  solution[[1]] = B
+  
+  ## P(A1 o A2 | B') 
+  solution[[2]] = ((1-BA1)*A1 + (1-BA2)*A2)/(1-B)
+  
+  
+
+  
+
+    
+  
+  ## METAINFORMACION -----
+  options = unlist(options)
+  cloze_type = unlist(cloze_type)
+
+  sol = paste(unlist(solution), collapse = "|")
+  cloze_type = paste(cloze_type, collapse = '|')
+@
+\begin{question}
+
+Una tienda vende salmón congelado en tres formatos: individual, normal y familiar, lo que supone el $\Sexpr{A1*100}$\%, $\Sexpr{A2*100}$\% y $\Sexpr{A3*100}$\%, respectivamente, del total de stock de dicho producto. Al producirse una avería eléctrica en el barrio, la tienda se queda sin electricidad durante varias horas, lo que provoca que se estropee el $\Sexpr{BA1*100}$\% de los formatos individuales, el $\Sexpr{BA2*100}$\% de los envases normales y el $\Sexpr{BA3*100}$\% de los formatos familiares. Un cliente le pide al dependiente que coja una de las cajas de salmón congelado al azar. Usando al menos 3 decimales, responde a las siguientes preguntas:
+
+
+\begin{itemize}
+  \item ¿Cuál es la probabilidad de que le haya dado uno de los envases que se han estropeado? ~##ANSWER1##~
+  \item Sabiendo que el lote de salmón está en buenas condiciones, ¿cuál es la probabilidad de que el dependiente le haya dado el formato individual o normal de salmón congelado?  ~##ANSWER2##~
+
+\end{itemize}
+ 
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exsolution{\Sexpr{sol}}
+%% \exname{Probabilidad}
+%% \exsection{Parte 3}
+%% \extol{0.001}
+%% \exextra[numwidth,logical]{6}
+

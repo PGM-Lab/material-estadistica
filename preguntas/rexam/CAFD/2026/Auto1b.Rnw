@@ -1,0 +1,38 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio 4: Distribución de Poisson en baloncesto (faltas por equipo)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+set.seed(NULL)
+lambda4 <- round(runif(1, 10, 20), 2)  # media de faltas por partido
+k4 <- sample(5:25, 1)
+kac4 <- sample(10:25, 1)
+
+P_exacta4 <- dpois(k4, lambda = lambda4)
+P_al_menos_k4 <- 1 - ppois(kac4 - 1, lambda = lambda4)
+esperanza4 <- lambda4
+
+sol4_1 <- formatC(round(P_exacta4, 4), format = 'f', digits = 4)
+sol4_2 <- formatC(round(P_al_menos_k4, 4), format = 'f', digits = 4)
+sol4_3 <- formatC(round(esperanza4, 2), format = 'f', digits = 2)
+sol4 <- paste(sol4_1, sol4_2, sol4_3, sep = '|')
+@
+
+\begin{question}
+El número de faltas cometidas por un equipo de baloncesto en un partido sigue una distribución de Poisson con media \Sexpr{lambda4}. Calcula:
+
+\begin{enumerate}
+  \item La probabilidad de que el equipo cometa exactamente \Sexpr{k4} faltas. ~##ANSWER1##~
+  \item La probabilidad de que el equipo cometa al menos \Sexpr{kac4} faltas. ~##ANSWER2##~
+  \item ¿Cuál es el número esperado de faltas por partido? ~##ANSWER3##~
+\end{enumerate}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol4}}
+%% \extol{0.001}
+%% \exclozetype{num|num|num|}
+%% \exname{EP4}
+%% \exsection{probabilidad}

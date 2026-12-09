@@ -1,0 +1,138 @@
+<<echo=FALSE, results=hide>>=
+library(dplyr)
+library(ggplot2)
+library(haven)
+
+##### 1. PARÁMETROS ALEATORIOS
+n <- sample(95:125, 1)
+mu_h0 <- 45 
+alpha <- 0.05
+
+genero_pregunta <- sample(c("H", "M"), 1)
+genero_label <- ifelse(genero_pregunta == "H", "hombres", "mujeres")
+
+##### 2. GENERACIÓN DE VARIABLES CON OUTLIERS CONTROLADOS
+datos <- data.frame(
+  ID = 1:n,
+  Genero = sample(c("H", "M"), n, replace = TRUE),
+  Fumador = sample(c("Si", "No"), n, replace = TRUE),
+  Experiencia = sample(c("Baja", "Media", "Alta"), n, replace = TRUE),
+  FC_Reposo = round(rnorm(n, 62, 7.5), 0)
+)
+
+n_no <- sum(datos$Fumador == "No")
+datos$VO2_Economia[datos$Fumador == "No"] <- round(rnorm(n_no, 49, 3), 2)
+n_si <- sum(datos$Fumador == "Si")
+vo2_si <- rnorm(n_si, 40, 4.5)
+idx_outliers <- sample(1:n_si, 3)
+vo2_si[idx_outliers] <- runif(3, 14, 21) 
+datos$VO2_Economia[datos$Fumador == "Si"] <- round(vo2_si, 2)
+
+##### 3. EXPORTACIÓN
+haven::write_sav(datos, "estudiosalud.sav")
+
+##### 4. CÁLCULO DE SOLUCIONES (Siguiendo tu referencia)
+solutions <- rep(list(""), 10)
+
+# ANSWER 1: num
+solutions[[1]] <- sum(datos$Genero == genero_pregunta)
+
+# ANSWER 2: schoice (Moda Experiencia)
+tab_exp <- table(datos$Experiencia)
+op2 <- c("Alta", "Baja", "Media") # Etiquetas para answerlist
+s2 <- which.max(tab_exp[op2]) 
+sol2 <- rep(0, length(op2))
+sol2[s2] <- 1
+solutions[[2]] <- paste0(sol2, collapse = '')
+
+# ANSWER 3: schoice (Homogeneidad)
+cv_stats <- datos %>% group_by(Genero) %>% summarize(cv = sd(FC_Reposo) / mean(FC_Reposo))
+op3 <- c("Hombres", "Mujeres")
+mejor_cv <- ifelse(cv_stats$cv[cv_stats$Genero == "H"] < cv_stats$cv[cv_stats$Genero == "M"], 1, 2)
+sol3 <- rep(0, length(op3))
+sol3[mejor_cv] <- 1
+solutions[[3]] <- paste0(sol3, collapse = '')
+
+# ANSWER 4, 5, 6: schoice (Si/No)
+op456 <- c("Si", "No")
+
+# Mediana más alta (Suele ser No fumadores)
+# Comprobamos: median(No) > median(Si) -> Respuesta "No" (pos 2)
+s4 <- ifelse(median(datos$VO2_Economia[datos$Fumador=="No"]) > median(datos$VO2_Economia[datos$Fumador=="Si"]), 2, 1)
+sol4 <- rep(0, 2); sol4[s4] <- 1; solutions[[4]] <- paste0(sol4, collapse = '')
+
+# Atípicos en Fumadores (Si -> pos 1)
+sol5 <- c(1, 0); solutions[[5]] <- paste0(sol5, collapse = '')
+
+# Extremos en No Fumadores (No -> pos 2)
+sol6 <- c(0, 1); solutions[[6]] <- paste0(sol6, collapse = '')
+
+# ANSWER 7, 8, 9: num (Inferencia)
+test <- t.test(datos$VO2_Economia, mu = mu_h0)
+solutions[[7]] <- round(mean(datos$VO2_Economia), 2)
+solutions[[8]] <- round(as.numeric(test$statistic), 3)
+solutions[[9]] <- round(as.numeric(test$p.value), 4)
+
+# ANSWER 10: schoice (Decisión)
+op10 <- c("Si", "No")
+s10 <- ifelse(test$p.value < alpha, 1, 2)
+sol10 <- rep(0, 2); sol10[s10] <- 1; solutions[[10]] <- paste0(sol10, collapse = '')
+
+final_sol = paste(solutions, collapse = '|')
+@
+
+\begin{question}
+Un grupo de investigadores de la Facultad de Ciencias del Deporte está analizando la economía de carrera en triatletas amateurs. Se sospecha que el hábito tabáquico no solo reduce la eficiencia metabólica medida como el consumo de oxígeno, sino que también introduce una mayor variabilidad y valores anómalos en el rendimiento. Los datos se encuentran en el archivo \url{estudiosalud.sav}, con las siguientes variables: 
+
+\begin{itemize}
+    \item ID: Código identificador único asignado a cada deportista participante en el estudio.
+    \item Genero: Sexo biológico del participante (H,M)
+    \item Fumador: Codificado como Si o No.
+    \item Experiencia: Nivel y años de práctica del triatleta. Consta de tres niveles: Baja, Media y Alta.
+    \item FC\_Reposo: Frecuencia cardíaca registrada en condiciones de reposo absoluto, medida en pulsaciones por minuto (lpm).
+    \item VO2\_Economia: Consumo de oxígeno relativo medido durante una fase de estado estable a velocidad constante, expresado en mililitros por kilogramo de peso corporal por minuto (ml/kg/min).
+\end{itemize}
+
+<<echo=FALSE, fig=TRUE, height=4.5, width=6, fig.align='center'>>=
+boxplot(VO2_Economia ~ Fumador, data = datos,
+        main = "Distribución de VO2 Máx entre fumadores y no fumadores",
+        ylab = "VO2 Máximo (ml/kg/min)", xlab = "¿Es fumador?",
+        col = c("indianred1", "olivedrab3"))
+@
+
+Responde a las siguientes preguntas con un mínimo de 2 decimales:
+
+\begin{itemize}
+    \item ¿Cuál es el número total de \Sexpr{genero_label} en el estudio? ~##ANSWER1##~
+    \item ¿Cuál es el nivel de experiencia más común? ~##ANSWER2##~
+    \item ¿Qué grupo de género muestra una media de FC de Reposo más homogénea? ~##ANSWER3##~
+    \item ¿Cuál de los dos grupos (Fumador y no fumador) tiene un valor para la mediana de VO2 más alto? ~##ANSWER4##~
+    \item En el grupo de fumadores, ¿hay valores atípicos de VO2? ~##ANSWER5##~
+    \item En el grupo de no fumadores, ¿hay valores extremos de VO2? ~##ANSWER6##~
+
+    \item La literatura indica que la media poblacional para este test es de \Sexpr{mu_h0} ml/kg/min. Realice una Prueba T para una muestra con un nivel de confianza del 95\% y complete los siguientes resultados:
+    
+    \begin{tabular}{|c|c|}
+  \hline
+Media aritmética (muestra) & ~##ANSWER7##~ \\
+Valor estadístico de contraste & ~##ANSWER8##~ \\
+p-valor & ~##ANSWER9##~ \\
+  \hline
+\end{tabular}
+
+    \item De acuerdo con estos valores, ¿Es la media muestral significativamente distinta a la poblacional? ~##ANSWER10##~
+    
+\end{itemize}
+
+<<echo=FALSE, results=tex>>=
+answerlist(c(rep("", 1), op2, op3, op456, op456, op456, rep("", 3), op10))
+@
+
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{final_sol}}
+%% \extol{0.01}
+%% \exclozetype{num|schoice|schoice|schoice|schoice|schoice|num|num|num|schoice}
+%% \exname{SPSS_CH1_RefCode}

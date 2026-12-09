@@ -1,0 +1,69 @@
+<<echo=FALSE, results=hide>>=
+## QUESTION/ANSWER GENERATION
+
+  solutions  <- list()
+  questions = list()
+  cloze_type <- list()
+  options = list()
+  
+ 
+  # Probabilidad 
+  p = round(runif(1, 0.6, 0.9),4)
+  q = 1-p
+  
+@
+
+
+<<echo=FALSE, results=hide>>=
+# OPCIONES
+  opF = c("F(25) = 0.",
+          "Para calcular F(25) habría que conocer f(x).",
+          "No podemos calcular F(25) porque no sabemos si $X$ es discreta o continua.",
+          "Si $X$ es continua, entonces $F(25) = P(X = 25)$.",
+          paste0("P(X = 25) = ", q)
+          )
+
+  opV = c(paste0("F(25) = ", q),
+          "F(100) = 1",
+          "P(X>25) + F(25) = 1")
+  
+  
+  sv = sample(1:3,1)
+  sf = sample(1:5, 3)
+  
+  op = c(opV[sv], opF[sf])
+  sol = c(1,0,0,0)
+  
+  s = sample(1:4)
+  op = op[s]
+  sol = sol[s]
+  sol = paste(sol, collapse = "")
+  
+@
+
+
+
+
+\begin{question}
+
+Si la variable aleatoria $X$ está definida en el intervalo $[0, 100]$ con función de distribución $F(x)$ y $P(X>25) = \Sexpr{p}$, indica cuál de las siguientes afirmaciones es verdadera:
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(op)
+@
+ 
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{schoice}
+%% \exsolution{\Sexpr{sol}}
+%% \exname{EC6}
+%% \exsection{VAC-teorica3}
+%% \extol{0.01}
+%% \exextra[numwidth,logical]{6}
+

@@ -1,0 +1,132 @@
+<<echo=FALSE, results=hide>>=
+
+
+
+  ## QUESTION/ANSWER GENERATION
+  nq = 5
+  solution <- options <- rep(list(""), nq)
+  questions = list()
+  cloze_type <- as.list(rep('num',nq)) 
+  
+# Funcion masa de probabilidad
+  p = round(runif(2, 0.02, 0.2),2)
+
+  # Ci = el iésimo ordenador no falla (0)/ falla (1)
+  falla = c(0, 1)
+  
+  combs = expand.grid(C1 = falla, C2 = falla)
+  
+  pc1 = c((1-p[1]),p[1])
+  pc2 = c((1-p[2]),p[2])
+  
+  
+  probs = expand.grid(C1 = pc1, C2 = pc2)
+  # X = nº de ordenadores que fallan
+  combs$X = rowSums(combs)
+  
+  combs$P = exp(rowSums(log(probs)))
+  
+  px = aggregate(combs$P, by = list(combs$X), FUN = sum)$x
+  
+  fmp = function(x){
+    valores = 0:2
+    px = px
+    
+    return(ifelse(x %in% valores, px[match(x,valores)], 0))
+  }
+  
+
+
+ 
+# PREGUNTAS -----
+  ## P(X=x) ----
+  s = sample(1:3, 1)
+  a = c("ningún ordenador falle", "solo un ordenador falle", "todos los ordenadores fallen")[s]
+  questions[[1]] = paste0("Calcula la probabilidad de que ", a, ".")
+  
+  solution[[1]] = fmp(0:2)[s]
+  
+  ## P(X>=x) ----
+  Fx = stepfun(x = 0:2, y = c(0, cumsum(fmp(0:2))))
+  
+  s = sample(1:2, 1)
+  a = c("al menos un ordenador falle", "a lo sumo un ordenador falle")[s]
+  
+  questions[[2]] = paste0("Calcula la probabilidad de que ", a, ".")
+  sol = switch (s,
+    1-Fx(0),
+    Fx(1)
+  )
+  solution[[2]] = sol
+  
+  ## E[X] ----
+  questions[[3]] = paste0("Calcula el número esperado de ordenadores que fallan.")
+
+  x = 0:2
+  
+  E_X = sum(x*px)
+  
+  
+  solution[[3]] = E_X
+  
+  
+  ## Var----
+  questions[[4]] = paste0("Calcula la desviación típica del número de ordenadores que fallan.")
+  E_X2 = sum(x^2*px)
+  VarX = E_X2 - E_X^2
+  solution[[4]] = sqrt(VarX)
+  
+  ## Coste----
+  coste = sample(seq(400, 600, 25),1)
+  s = sample(1:2,1)
+  questions[[5]] = paste0("Si el coste de reemplazar un ordenador que falla es de ", coste," €, ¿cuál es ", c("el coste esperado", "la varianza del coste")[s], " por vuelo?")
+  
+  
+  
+  sol = switch (s,
+    E_X*coste,
+    VarX*coste^2
+  )
+  
+  solution[[5]] = sol
+  
+  ## METAINFORMACION -----
+  options = unlist(options)
+  cloze_type = unlist(cloze_type)
+
+  sol = paste(unlist(solution), collapse = "|")
+  cloze_type = paste(cloze_type, collapse = '|')
+@
+\begin{question}
+
+Un modelo de avión cuenta con dos ordenadores de abordo, independientes entre sí. La probabilidad de que cada ordenador falle es \Sexpr{p[1]} y \Sexpr{p[2]}, respectivamente. Determina la f.m.p de la variable $X$, número de ordenadores que fallan.
+
+Usando al menos 4 decimales, responde a las siguientes preguntas:
+\begin{itemize}
+  \item \Sexpr{questions[[1]]} ~##ANSWER1##~
+  \item \Sexpr{questions[[2]]} ~##ANSWER2##~
+  \item \Sexpr{questions[[3]]} ~##ANSWER3##~
+  \item \Sexpr{questions[[4]]} ~##ANSWER4##~
+  \item \Sexpr{questions[[5]]} ~##ANSWER5##~
+ \end{itemize}
+ 
+<<echo=FALSE, results=tex>>=
+  answerlist(options)
+@
+\end{question}
+
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{EC5}
+%% \exsection{VAD-problema}
+%% \exextra[numwidth,logical]{6}
+
+

@@ -1,0 +1,146 @@
+<<echo=FALSE, results=hide>>=
+library(dplyr)
+library(ggplot2)
+library(haven)
+library(gridExtra)
+
+##### 1. PARÁMETROS ALEATORIOS
+n <- sample(120:180, 1)
+alpha <- 0.05
+# Parámetros para la pregunta de percentil
+p_valor <- sample(c(70, 75, 80,85, 90), 1)
+p_valor2 <- (100-p_valor)
+# Género para la pregunta de homogeneidad
+gen_homog <- sample(c("H", "M"), 1)
+
+##### 2. GENERACIÓN DE DATOS
+# Relación negativa Sueño - Cortisol
+Horas_Sueno <- round(runif(n, 4, 10), 1)
+Cortisol_ugdL <- 35 - (2.5 * Horas_Sueno) + rnorm(n, 0, 3.5)
+Cortisol_ugdL <- round(pmax(Cortisol_ugdL, 1.5), 2)
+# Forzamos outliers para que la mediana sea mejor que la media
+Cortisol_ugdL[1:3] <- c(55.0, 58.5, 62.0) 
+
+Genero <- sample(c("H", "M"), n, replace = TRUE)
+Estrategia <- sample(c("Crioterapia", "Pasiva"), n, replace = TRUE, prob = c(0.4, 0.6))
+
+# CK (Independientes) e Inflamación (Emparejadas)
+CK_Post <- round(rnorm(n, 500, 90) - ifelse(Estrategia == "Crioterapia", 100, 0), 1)
+Inflam_Pre <- round(rnorm(n, 12, 3), 2)
+Inflam_Post <- round(Inflam_Pre + rnorm(n, 7, 2), 2)
+
+datos <- data.frame(ID=1:n, Genero, Estrategia, Horas_Sueno, Cortisol_ugdL, CK_Post, Inflam_Pre, Inflam_Post)
+
+haven::write_sav(datos, "recuperacion.sav")
+
+
+##### 3. CÁLCULO DE SOLUCIONES
+sol <- character(16)
+
+# I. TEST (Variable, Tendencia central)
+sol[1] <- "10" # Horas_Sueno es cuantitativa continua
+sol[2] <- "01" # Estrategia es nominal (No ordinal)
+sol[3] <- "10" # Mediana mejor por outliers en Cortisol
+
+# II. DESCRIPTIVOS
+sol[4] <- as.character(round(mean(datos$Horas_Sueno), 3)) # Media
+sol[5] <- as.character(round(quantile(datos$Cortisol_ugdL, p_valor/100), 3)) # Percentil
+moda_est <- names(which.max(table(datos$Estrategia)))
+sol[6] <- if(moda_est == "Crioterapia") "10" else "01" # Moda
+
+# III. HOMOGENEIDAD (CV)
+cv_h <- sd(datos$Cortisol_ugdL[datos$Genero=="H"]) / mean(datos$Cortisol_ugdL[datos$Genero=="H"])
+cv_m <- sd(datos$Cortisol_ugdL[datos$Genero=="M"]) / mean(datos$Cortisol_ugdL[datos$Genero=="M"])
+if(gen_homog == "H") {
+  sol[7] <- if(cv_h < cv_m) "10" else "01" # ¿H es más homogéneo?
+} else {
+  sol[7] <- if(cv_m < cv_h) "10" else "01" # ¿M es más homogéneo?
+}
+
+# IV. INFERENCIA
+# 1. Independientes (CK según Estrategia)
+t_ind <- t.test(CK_Post ~ Estrategia, data = datos, var.equal = TRUE)
+sol[11] <- as.character(round(t_ind$statistic, 3))
+sol[12] <- as.character(round(t_ind$p.value, 4))
+sol[13] <- if(t_ind$p.value < alpha) "10" else "01"
+
+# 2. Emparejadas (Inflamación Pre-Post)
+t_pair <- t.test(datos$Inflam_Post, datos$Inflam_Pre, paired = TRUE)
+sol[14] <- as.character(round(t_pair$statistic, 3))
+sol[15] <- as.character(round(t_pair$p.value, 4))
+sol[16] <- if(t_pair$p.value < alpha) "10" else "01"
+
+# V. BOXPLOT & DISPERSIÓN (Interpretación visual)
+sol[8] <- "01" # Relación Sueño-Cortisol es negativa
+sol[9] <- "10" # Intensidad fuerte (por diseño)
+sol[10] <- if(median(datos$Cortisol_ugdL[datos$Estrategia=="Crioterapia"]) < median(datos$Cortisol_ugdL[datos$Estrategia=="Pasiva"])) "10" else "01"
+
+final_sol <- paste(sol, collapse = '|')
+@
+
+\begin{question}
+
+El departamento de rendimiento de un club de fútbol de élite está monitorizando a sus jugadores durante un microciclo de alta carga (semana con tres partidos). El objetivo principal es entender cómo la calidad del descanso nocturno afecta a la recuperación biológica y si los protocolos de recuperación aplicados tras el esfuerzo son realmente efectivos para mitigar el daño muscular y la inflamación sistémica.
+
+La base de datos  \url{recuperacion.sav}  contiene los registros de la plantilla masculina y femenina obtenidos mediante dispositivos de seguimiento y analíticas de saliva y sangre, con las siguientes variables: 
+
+
+\begin{itemize}
+    \item \textbf{Genero}: Sexo biológico del deportista, categorizado como \textbf{H} (Hombre) o \textbf{M} Mujer
+    \item \textbf{Estrategia}: Protocolo de recuperación post-partido asignado, con los niveles \textbf{Crioterapia} (inmersión en agua fría) o \textbf{Pasiva} (reposo estándar) 
+    \item \textbf{Horas\_Sueno}: Tiempo total de sueño nocturno real registrado, expresado en horas 
+    \item \textbf{Cortisol\_ugdL}: Concentración de cortisol en saliva a primera hora de la mañana, medida en microgramos por decilitro 
+    \item \textbf{CK\_Post}: Niveles de la enzima Creatina Quinasa medidos 24 horas después del esfuerzo, expresados en Unidades Internacionales por litro 
+    \item \textbf{Inflam\_Pre}: Concentración basal de Proteína C-Reactiva medida 2 horas antes del inicio del encuentro, expresada en miligramos por litro 
+    \item \textbf{Inflam\_Post}: Concentración de Proteína C-Reactiva medida 24 horas después del esfuerzo para evaluar la respuesta inflamatoria, expresada en miligramos por litro ($mg/L$) 
+\end{itemize}
+
+Teniendo en cuenta los datos, responda a las siguientes preguntas con un mínimo de 3 decimales (o bien con Verdadero o Falso):
+
+\begin{enumerate}
+    \item La variable \textit{Horas\_Sueno} es cuantitativa continua: ##ANSWER1##
+    \item La variable \textit{Estrategia} es cualitativa ordinal: ##ANSWER2##
+    \item Debido a la presencia de outliers en \textit{Cortisol}, la mediana es más representativa que la media: ##ANSWER3##
+
+
+    \item Cuál es el tiempo medio de sueño de los participantes en este estudio: ##ANSWER4##
+    \item ¿Cuál es el valor mínimo de cortisol del \Sexpr{p_valor2}\% que más cortisol presentan?: ##ANSWER5##
+    \item La estrategia de recuperación más frecuente es Crioterapia: ##ANSWER6##
+    \item El género \Sexpr{gen_homog} presenta una distribución más homogénea en Cortisol: ##ANSWER7##
+
+
+<<echo=FALSE, fig=TRUE, height=4, width=10>>=
+p1 <- ggplot(datos, aes(x=Horas_Sueno, y=Cortisol_ugdL)) + geom_point() + geom_smooth(method="lm", color="red") + theme_bw() + labs(title="Dispersión")
+p2 <- ggplot(datos, aes(x=Estrategia, y=Cortisol_ugdL, fill=Estrategia)) + geom_boxplot() + theme_minimal() + labs(title="Boxplot Cortisol")
+grid.arrange(p1, p2, ncol=2)
+@
+
+
+    \item Según el gráfico de dispersión, la relación entre las variables es positiva: ##ANSWER8##
+    \item La fuerza de asociación visual entre sueño y cortisol es alta: ##ANSWER9##
+    \item Según el boxplot, el grupo de Crioterapia tiene una mediana de cortisol menor que el Pasivo: ##ANSWER10##
+
+
+<<echo=FALSE, fig=TRUE, height=4, width=10>>=
+g1 <- ggplot(datos, aes(x=Estrategia)) + geom_bar(fill="steelblue") + theme_light() + labs(title="Frecuencia Estrategia")
+g2 <- ggplot(datos, aes(x=Estrategia, fill=Genero)) + geom_bar(position="dodge") + theme_light() + labs(title="Estrategia por Género")
+grid.arrange(g1, g2, ncol=2)
+@
+
+
+\item  ¿Existen diferencias en el daño muscular (\textit{CK\_Post}) según la \textit{Estrategia}? Añade los valores del contraste utilizado: t: ##ANSWER11## | p-valor: ##ANSWER12## | ¿Es una diferencia significativa? ##ANSWER13##
+    
+    \item ¿Ha variado el marcador de inflamación (\textit{Inflam}) tras el partido (Pre vs Post)? Responde con los valores del contraste utilizado: t: ##ANSWER14## | p-valor: ##ANSWER15## | ¿Es significativa la diferencia? ##ANSWER16##
+\end{enumerate}
+
+<<echo=FALSE, results=tex>>=
+answerlist(rep(c("V", "F"), 3), rep("", 2), c("V", "F"), c("V", "F"), c("V", "F"), c("V", "F"), c("V", "F"), rep("", 2), c("Sí", "No"), rep("", 2), c("Sí", "No"))
+@
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{final_sol}}
+%% \exclozetype{schoice|schoice|schoice|num|num|schoice|schoice|schoice|schoice|schoice|num|num|schoice|num|num|schoice}
+%% \exname{Examen_Futbol_Elite}
+%% \extol{0.01}

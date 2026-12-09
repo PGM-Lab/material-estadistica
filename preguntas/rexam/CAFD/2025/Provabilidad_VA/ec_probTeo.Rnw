@@ -1,0 +1,107 @@
+<<echo=FALSE, results=hide>>=
+
+
+  
+  x = sample(2:8, 4)
+  y = round(x/sum(x),2)
+  y[4] = 1-sum(y[1:3])
+  m = matrix(y, ncol = 2, dimnames = list(list('A', 'nA'), list('B', 'nB')))
+  A = rowSums(m)
+  B = colSums(m)
+
+  
+  u = A[1]+B[1]-m[1,1]
+  sA = 'las redes sociales'
+  sB = 'los deportes'
+  dic = data.frame(Desc = c(paste0('por ', sA),
+                            paste0('por ', sB),
+                            paste0('por ambas cuestiones'),
+                            paste0('por ninguna de las 2 cuestiones'),
+                            paste0('por ', sA, ', pero no por ', sB),
+                            paste0('por ', sB, ', pero no por ', sA),
+                            paste0('por alguna de las 2 cuestiones'),
+                            paste0('de los interesados por ',sA, ' está interesado en ', sB),
+                            paste0('de los interesados por ',sA, ' no está interesado en ', sB),
+                            paste0('de los que no están interesados por ',sA, ' está interesado en ', sB),
+                            paste0('de los que no están interesados por ',sA, ' no está interesado en ', sB),
+                            paste0('de los interesados por ',sB, ' está interesado en ', sA),
+                            paste0('de los interesados por ',sB, ' no está interesado en ', sA),
+                            paste0('de los que no están interesados por ',sB, ' está interesado en ', sA),
+                            paste0('de los que no están interesados por ',sB, ' no está interesado en ', sA)),
+                   Prob = c(A[1],
+                            B[1],
+                            m[1,1],
+                            m[2,2],
+                            m[1,2],
+                            m[2,1],
+                            u,
+                            m[1,1]/A[1],
+                            m[1,2]/A[1],
+                            m[2,1]/A[2],
+                            m[2,2]/A[2],
+                            
+                            m[1,1]/B[1],
+                            m[2,1]/B[1],
+                            m[1,2]/B[2],
+                            m[2,2]/B[2]
+                            ),
+                   Not = c('P(A)',
+                           'P(B)',
+                           'P(A\\\\cap B)',
+                           'P(\\\\bar{A}\\\\cap \\\\bar{B})',
+                           'P(A\\\\cap \\\\bar{B})',
+                           'P(\\\\bar{A}\\\\cap B)',
+                           'P(A\\\\cup B)',
+                           'P(B|A)',
+                           'P(\\bar{B}|A)',
+                           'P(B|\\bar{A})',
+                           'P(\\bar{B}|\\bar{A})',
+                           'P(A|B)',
+                           'P(\\bar{A}|B)',
+                           'P(A|\\bar{B})',
+                           'P(\\bar{A}|\\bar{B})')
+                   )
+  
+  dic
+  id = sort(c(sample(5:6,1),3,7))
+  
+    
+  
+  ## METAINFORMACION -----
+  solution = list()
+
+  cloze_type = as.list(rep('num',3))
+  cloze_type = unlist(cloze_type)
+  
+  solution = c(dic[1,2], dic[2,2], dic[4,2])
+
+  sol = paste(unlist(solution), collapse = "|")
+  cloze_type = paste(cloze_type, collapse = '|')
+@
+\begin{question}
+Sean $A$ y $B$ dos sucesos, con $\Sexpr{paste0(dic[id[1],3], '=',dic[id[1],2])}$, $\Sexpr{paste0(dic[id[2],3], '=',dic[id[2],2])}$ y $\Sexpr{paste0(dic[id[3],3], '=',dic[id[3],2])}$.
+
+Usando al menos 3 decimales, calcular:
+
+\begin{itemize}
+  \item $\Sexpr{dic[1,3]}$ ~##ANSWER1##~
+  \item $\Sexpr{dic[2,3]}$ ~##ANSWER2##~
+  \item $\Sexpr{dic[4,3]}$ ~##ANSWER3##~
+
+\end{itemize}
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exsolution{\Sexpr{sol}}
+%% \exname{Probabilidad}
+%% \exsection{Teorico}
+%% \extol{0.001}
+%% \exextra[numwidth,logical]{6}
+

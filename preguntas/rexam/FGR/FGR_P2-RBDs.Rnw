@@ -1,0 +1,271 @@
+\documentclass[11pt]{article}
+
+\begin{document}
+
+% Descripción de la actividad
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- list()
+
+no_code <- list()
+
+
+# Parámetros aleatorios
+
+p_fallo_cabeza <- round(runif(1, min = 0.05, max = 0.15), 3)
+p_fallo_superficie <- round(runif(1, min = 0.05, max = 0.15), 3)
+num_discos <- sample(2:4, 1)
+
+
+r_cabeza = 1 - p_fallo_cabeza
+r_superficie = 1 - p_fallo_superficie
+
+
+#####
+
+calcular_fiabilidad <- function(S) {
+  if (S$tipo == "serie") {
+    fiabilidades <- sapply(S$subcomp, calcular_fiabilidad)
+    S$R <- prod(fiabilidades)
+  } else if (S$tipo == "paralelo") {
+    no_fiabilidades <- sapply(S$subcomp, function(c) 1 - calcular_fiabilidad(c))
+    S$R <- 1 - prod(no_fiabilidades)
+  } else if (S$tipo != "simple") {
+    stop("Tipo desconocido")
+  }
+  
+  return(S$R)
+}
+
+
+
+discos <- lapply(1:num_discos, function(i) {
+  cabeza <- list(tipo = "simple", R = 1 - p_fallo_cabeza, subcomp = list())
+  superficie <- list(tipo = "simple", R = 1 - p_fallo_superficie, subcomp = list())
+  list(tipo = "serie", R = NULL, subcomp = list(cabeza, superficie))
+})
+
+# 3. Sistema global de almacenamiento (3 discos en paralelo)
+sistema_almacenamiento <- list(tipo = "paralelo", R = NULL, subcomp = discos)
+
+# 4. Cálculo de resultados
+# Nota: Como R pasa las listas por valor, calculamos R_disco explícitamente o evaluamos el primer disco
+r_disco <- calcular_fiabilidad(discos[[1]])
+r_sistema <- calcular_fiabilidad(sistema_almacenamiento)
+
+
+
+
+@
+
+
+<<echo=FALSE, results=hide>>=
+
+###### 1 Subpregunta (num): Valor numérico ######
+
+sub_i = length(questions) + 1
+
+sol_num = r_cabeza
+
+questions[[sub_i]] = ""
+solutions[[sub_i]] = sol_num
+options[[sub_i]] = ""
+cloze_type[[sub_i]] = 'num'
+
+
+###### 2 Subpregunta (num): Valor numérico ######
+
+sub_i = length(questions) + 1
+
+sol_num = r_superficie
+
+questions[[sub_i]] = ""
+solutions[[sub_i]] = sol_num
+options[[sub_i]] = ""
+cloze_type[[sub_i]] = 'num'
+
+
+###### 3 Subpregunta (num): Valor numérico ######
+
+sub_i = length(questions) + 1
+
+sol_num = num_discos
+
+questions[[sub_i]] = ""
+solutions[[sub_i]] = sol_num
+options[[sub_i]] = ""
+cloze_type[[sub_i]] = 'num'
+
+
+###### 4. Subpregunta (schoice): Nombre de función ######
+sub_i = length(questions) + 1
+
+
+op1 = c("serie", "paralelo", "redundante", "simple")
+sol1 = c(1, 0, 0, 0)
+s1 = sample(1:4)
+
+questions[[sub_i]] = ""
+solutions[[sub_i]] = sol1[s1]
+options[[sub_i]] = op1[s1]
+cloze_type[[sub_i]] = 'schoice'
+
+###### 5. Subpregunta (schoice): Nombre de función ######
+sub_i = length(questions) + 1
+
+
+op1 = c("serie", "paralelo", "redundante", "simple")
+sol1 = c(0, 1, 0, 0)
+s1 = sample(1:4)
+
+questions[[sub_i]] = ""
+solutions[[sub_i]] = sol1[s1]
+options[[sub_i]] = op1[s1]
+cloze_type[[sub_i]] = 'schoice'
+
+
+@
+
+
+
+
+<<echo=FALSE, results=hide>>=
+
+###### PREGUNTA no incluida en el código ######
+sub_i = length(questions) + 1
+pquest = paste0("Calcula la fiabilidad del sistema: ##ANSWER", sub_i, "##")
+
+# Resultado numérico correcto
+sol_num = r_sistema
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = "" # Sin opciones para 'num'
+cloze_type[[length(solutions)]] = 'num'
+
+no_code = append(no_code, sub_i)
+
+@
+
+
+
+
+<<echo=FALSE, results=hide>>=
+
+
+
+@
+
+
+<<echo=FALSE, results=hide>>=
+
+
+
+## Guardar las líneas en un vector de R ##
+lineas <- c(
+  "r_cabeza = ##ANSWER1##",
+  "r_superficie = ##ANSWER2##",
+  "discos = []",
+  "for _ in range(##ANSWER3##):",
+  "  Ci = dict(tipo='simple', R = r_cabeza, subcomp=[])",
+  "  Si = dict(tipo='simple', R= r_superficie, subcomp=[])",
+  "  Di = dict(tipo='##ANSWER4##', R=None, subcomp=[Ci, Si])",
+  "  discos.append(Di)",
+  "sistema = dict(tipo='##ANSWER5##', R=None, subcomp=discos)"
+)
+
+
+## Sustituir { y } por \{ y \} en todo el vector ----
+lineas <- gsub("\\{", "\\\\{", lineas)
+lineas <- gsub("\\}", "\\\\}", lineas)
+
+# Reemplaza los espacios al inicio por tildes ~
+#if (F) {
+lineas <- sapply(lineas, function(l) {
+  num_espacios <- nchar(sub("^( *).*", "\\1", l))
+  if (num_espacios > 0) {
+    indent <- paste(rep("~", num_espacios), collapse = "")
+    l <- sub("^ +", indent, l)
+  }
+  return(l)
+}, USE.NAMES = FALSE)
+#}
+
+## Preparar metainformación Cloze ----
+sol_string = paste(
+  sapply(seq_along(solutions), function(k) {
+    if(cloze_type[[k]] == "schoice") {
+      paste(solutions[[k]], collapse = "")
+    } else {
+      as.character(solutions[[k]])
+    }
+  }),
+  collapse = "|"
+)
+
+cloze_string = paste(unlist(cloze_type), collapse = "|")
+
+all_options = unlist(options)
+all_options = all_options[all_options != ""]
+@
+
+\begin{question}
+
+
+Un centro de datos dispone de un sistema de almacenamiento compuesto por \textbf{\Sexpr{num_discos} discos duros idénticos en redundancia total}, de modo que el sistema solo pierde su operatividad si fallan los \Sexpr{num_discos} discos simultáneamente. Internamente, cada disco duro consta de dos componentes críticos que deben operar de forma conjunta para que el disco funcione: la cabeza lectora ($C_i$) y la superficie magnética ($S_i$). Así, cada disco deja de funcionar si falla su cabeza lectora \textbf{o} su superficie magnética. Sabiendo que, durante un año de servicio, la probabilidad de fallo de una cabeza lectora es $\Sexpr{p_fallo_cabeza}$ y la probabilidad de fallo de una superficie magnética es $\Sexpr{p_fallo_superficie}$.
+
+
+
+
+
+
+
+
+\begin{enumerate}
+\item Completa el código. \textit{Nota: en los casos donde se pueda completar con un valor numérico, se debe escribir directamente dicho valor, nunca una expresión que lo calcule. Además se puede utilizar tanto la coma como el punto como separador decimal.}\\[5pt]
+
+<<echo=FALSE, results=tex>>=
+
+
+# Bucle que imprime cada línea envuelta en \texttt{} con un salto de línea <br>
+for (l in lineas) {
+  cat(paste0("\\texttt{", l, "} \\\\"))
+}
+@
+\\[2pt]
+
+
+<<echo = FALSE, results=tex>>=
+
+
+
+
+for(k in no_code){
+cat(paste0("\\item ", questions[[k]], "\n"))
+  }
+@
+
+
+
+\end{enumerate}
+<<echo=FALSE, results=tex>>=
+if(length(all_options) > 0){
+  answerlist(all_options, markup = "latex")
+}
+@
+
+\end{question}
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol_string}}
+%% \exclozetype{\Sexpr{cloze_string}}
+%% \extol{0.01}
+%% \exname{rbd}
+%% \exsection{P2/rbd}
+
+\end{document}

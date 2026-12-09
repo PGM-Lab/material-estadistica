@@ -1,0 +1,208 @@
+<<echo=FALSE, results=hide>>=
+# Funcion de distribucion
+
+
+  ## QUESTION/ANSWER GENERATION
+  nq = 4
+  solution <- options <- rep(list(""), nq)
+  questions = list()
+  cloze_type <- as.list(rep('num',nq)) 
+  
+# Funcion de densidad-----
+  get_Fx = function(n){
+    
+    ## 1 ----
+    if(n == 1){
+      a = 0; b = 4
+      
+      g1 = expression(x^2/16)
+      
+      Fx = function(x){
+        (x<a)*0 + (x>=a & x<b)*eval(g1, list(x = x)) + (x>=b)*1
+      }
+  
+      f = function(x){
+        (x<a)*0 + (x>=a & x<b)*eval(D(g1, "x"), list(x = x)) + (x>=b)*0
+      }
+      g1latex = "\\\\frac{x^2}{16}"
+
+      soporte = c(a,b)
+    }
+
+    
+    ## 2 ----
+    if(n == 2){
+      a = 0; b = 4
+      
+      g1 = expression(1/16*(8*x-x^2))
+      
+      Fx = function(x){
+        (x<a)*0 + (x>=a & x<b)*eval(g1, list(x = x)) + (x>=b)*1
+      }
+  
+      f = function(x){
+        (x<a)*0 + (x>=a & x<b)*eval(D(g1, "x"), list(x = x)) + (x>=b)*0
+      }
+      g1latex = "\\\\frac{1}{16}(8x-x^2)"
+
+      soporte = c(a,b)
+    }
+    
+    
+    ## 3 ----
+    if(n == 3){
+      a = -1; b = 2
+      
+      g1 = expression((1+x^3)/9)
+      
+      Fx = function(x){
+        (x<a)*0 + (x>=a & x<b)*eval(g1, list(x = x)) + (x>=b)*1
+      }
+  
+      f = function(x){
+        (x<a)*0 + (x>=a & x<b)*eval(D(g1, "x"), list(x = x)) + (x>=b)*0
+      }
+      g1latex = "\\\\frac{1+x^3}{9}"
+
+      soporte = c(a,b)
+    }
+    
+    ## 4 ----
+    if(n == 4){
+      a = -1; b = 5
+      
+      g1 = expression((x^2+2*x)/36)
+      
+      Fx = function(x){
+        (x<a)*0 + (x>=a & x<b)*eval(g1, list(x = x)) + (x>=b)*1
+      }
+  
+      f = function(x){
+        (x<a)*0 + (x>=a & x<b)*eval(D(g1, "x"), list(x = x)) + (x>=b)*0
+      }
+      g1latex = "\\\\frac{x^2+2x}{36}"
+
+      soporte = c(a,b)
+    }
+    
+ 
+
+    
+    return(list(Fx = Fx, f = f, g1latex = g1latex, soporte = soporte))
+  }
+
+  n = sample(1:4,1)
+
+  dens = get_Fx(n)
+  
+  
+  Fx = dens$Fx
+  
+  f = dens$f
+  
+  AA =integrate(f, dens$soporte[1], dens$soporte[2])$value
+
+  
+  
+  
+
+@
+
+
+<<echo=FALSE, results=hide>>=
+# PREGUNTAS -----
+  ## P(X>x) ----
+  s = round(seq(dens$soporte[1]+0.3, dens$soporte[2]-0.3, 0.1),1)
+  q = sample(s,1)
+  # sol = 1-integrate(f, -Inf, q)$value
+  # integrate(f, q, Inf)$value
+  sol = 1-Fx(q)
+  solution[[1]] = sol
+  
+  ## E[X] ----
+  g = function(x){
+    x*f(x)
+  }
+  mu = integrate(g, dens$soporte[1], dens$soporte[2])$value
+
+  h = function(x){
+    x^2*f(x)
+  }
+  E_X2 = integrate(h, dens$soporte[1], dens$soporte[2])$value
+  sol = E_X2-mu^2
+  
+  solution[[2]] = sol
+  
+  ## Condicionada ----
+
+  mu = round(mu,1)
+  q2 = sample(s[s>= mu],1)
+
+  solution[[3]] = (Fx(q2)-Fx(mu))/(1-Fx(mu))
+  
+  
+  ## Cuantil----
+  
+  p = sample(seq(0.05, 0.35, 0.05),1)
+  p
+
+  Qx = function(x,p){
+    integrate(f, -Inf,x)$value-p
+  }
+  k = uniroot(Qx, interval = dens$soporte, p = p)$root
+  k
+
+  Fx(k)
+  solution[[4]] = k
+  
+  ## METAINFORMACION -----
+  options = unlist(options)
+  cloze_type = unlist(cloze_type)
+
+  sol = paste(unlist(solution), collapse = "|")
+  cloze_type = paste(cloze_type, collapse = '|')
+@
+\begin{question}
+La temperatura de reacción, en grados Celsius, de experimento se distribuye según una variable aleatoria $X$ con función de distribución:
+
+
+
+
+$$
+F(x) =\left\{
+\begin{array}{ll}
+	0, &  si~ x< \Sexpr{dens$soporte[1]}\\
+	\Sexpr{dens$g1latex}, &  si~ \Sexpr{dens$soporte[1]}\leq x < \Sexpr{dens$soporte[2]}\\
+	1, &  si~ x\geq \Sexpr{dens$soporte[2]}\\
+\end{array}
+\right.
+$$
+
+
+
+
+\begin{itemize}
+  \item Calcula la probabilidad de que la temperatura del proceso sea superior a \Sexpr{q} grados ~##ANSWER1##~
+  \item Calcula la varianza de la temperatura del proceso.  ~##ANSWER2##~
+  \item Calcula la probabilidad de que la temperatura del proceso no supere los \Sexpr{q2} grados si ya ha superado \Sexpr{mu} grados~##ANSWER3##~
+  \item ¿Cuál es la temperatura máxima del \Sexpr{p*100}\% de los procesos con menor temperatura?~##ANSWER4##~
+\end{itemize}
+ 
+<<echo=FALSE, results=tex>>=
+  answerlist(options)
+@
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exsolution{\Sexpr{sol}}
+%% \exname{Variable aleatoria}
+%% \exsection{Continua PDF}
+%% \extol{0.001}
+%% \exextra[numwidth,logical]{6}
+

@@ -1,0 +1,118 @@
+<<echo=FALSE, results=hide>>=
+
+
+
+  ## QUESTION/ANSWER GENERATION
+  nq = 4
+  solution <- options <- rep(list(""), nq)
+  questions = list()
+  cloze_type <- as.list(rep('num',nq)) 
+  
+# Funcion masa de probabilidad
+  p = round(runif(3, 0.8, 0.98),2)
+  # Ci = el iésimo componente cumple con la especificacion
+  cumple = c(0, 1)
+  
+  combs = expand.grid(C1 = cumple, C2 = cumple, C3 = cumple)
+  
+  pc1 = c((1-p[1]),p[1])
+  pc2 = c((1-p[2]),p[2])
+  pc3 = c((1-p[3]),p[3])
+  
+  probs = expand.grid(C1 = pc1, C2 = pc2, C3 = pc3)
+  
+  combs$X = rowSums(combs)
+  
+  combs$P = exp(rowSums(log(probs)))
+  
+  px = aggregate(combs$P, by = list(combs$X), FUN = sum)$x
+  
+  fmp = function(x){
+    valores = 0:3
+    px = px
+    
+    return(ifelse(x %in% valores, px[match(x,valores)], 0))
+  }
+  
+
+
+ 
+# PREGUNTAS -----
+  ## P(X=x) ----
+  s = sample(1:4, 1)
+  a = c("ningún componente cumpla", "un componente cumpla", "dos componentes cumplan", "todos los componentes cumplan")[s]
+  questions[[1]] = paste0("Calcula la probabilidad de que ", a, " con las especificaciones.")
+  
+  solution[[1]] = fmp(0:3)[s]
+  
+  ## P(X>=x) ----
+  Fx = stepfun(x = 0:3, y = c(0, cumsum(fmp(0:3))))
+  
+  s = sample(1:4, 1)
+  a = c("al menos un componente cumpla", "a lo sumo un componente cumpla", "al menos dos componentes cumplan", "a lo sumo dos componentes cumplan")[s]
+  
+  questions[[2]] = paste0("Calcula la probabilidad de que ", a, " con las especificaciones.")
+  sol = switch (s,
+    1-Fx(0),
+    Fx(1),
+    1-Fx(1),
+    Fx(2)
+  )
+  solution[[2]] = sol
+  
+  ## E[X] ----
+  questions[[3]] = paste0("Calcula el número esperado de componente que cumplen con las especificaciones.")
+
+  x = 0:3
+  
+  E_X = sum(x*px)
+  
+  
+  solution[[3]] = E_X
+  
+  
+  ## Var----
+  questions[[4]] = paste0("Calcula la desviación típica del número de componentes que cumplen con las especificaciones.")
+  E_X2 = sum(x^2*px)
+  VarX = E_X2 - E_X^2
+  solution[[4]] = sqrt(VarX)
+  
+  
+ 
+  ## METAINFORMACION -----
+  options = unlist(options)
+  cloze_type = unlist(cloze_type)
+
+  sol = paste(unlist(solution), collapse = "|")
+  cloze_type = paste(cloze_type, collapse = '|')
+@
+\begin{question}
+Un ensamblaje consta de tres componentes mecánicos independientes entre sí. Las probabilidades de que los componentes cumplan con las especificaciones son \Sexpr{p[1]}, \Sexpr{p[2]} y \Sexpr{p[3]}, respectivamente.
+Determina la f.m.p de la variable $X$, número de componentes del ensamblaje que cumplen con las especificaciones. 
+
+Usando al menos 4 decimales, responde a las siguientes preguntas:
+\begin{itemize}
+  \item \Sexpr{questions[[1]]} ~##ANSWER1##~
+  \item \Sexpr{questions[[2]]} ~##ANSWER2##~
+  \item \Sexpr{questions[[3]]} ~##ANSWER3##~
+  \item \Sexpr{questions[[4]]} ~##ANSWER4##~
+ \end{itemize}
+ 
+<<echo=FALSE, results=tex>>=
+  answerlist(options)
+@
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exsolution{\Sexpr{sol}}
+%% \exname{Variable aleatoria}
+%% \exsection{Discreta obtener FMP}
+%% \extol{0.001}
+%% \exextra[numwidth,logical]{6}
+

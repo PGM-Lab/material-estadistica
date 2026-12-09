@@ -1,0 +1,38 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio 1: Distribución de Poisson en atletismo (falsas salidas)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+set.seed(NULL)
+lambda1 <- round(runif(1, 0.5, 2.5), 2)  # media de falsas salidas por competición
+k1 <- sample(0:5, 1)
+kac1 <- sample(1:5, 1)
+
+P_exacta1 <- dpois(k1, lambda = lambda1)
+P_al_menos_k1 <- 1 - ppois(kac1 - 1, lambda = lambda1)
+esperanza1 <- lambda1
+
+sol1_1 <- formatC(round(P_exacta1, 4), format = 'f', digits = 4)
+sol1_2 <- formatC(round(P_al_menos_k1, 4), format = 'f', digits = 4)
+sol1_3 <- formatC(round(esperanza1, 2), format = 'f', digits = 2)
+sol1 <- paste(sol1_1, sol1_2, sol1_3, sep = '|')
+@
+
+\begin{question}
+En una competición de atletismo, el número de falsas salidas sigue una distribución de Poisson con media \Sexpr{lambda1} por carrera. Calcula:
+
+\begin{enumerate}
+  \item La probabilidad de que ocurran exactamente \Sexpr{k1} falsas salidas. ~##ANSWER1##~
+  \item La probabilidad de que ocurran al menos \Sexpr{kac1} falsas salidas. ~##ANSWER2##~
+  \item ¿Cuál es el número esperado de falsas salidas por carrera? ~##ANSWER3##~
+\end{enumerate}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol1}}
+%% \extol{0.001}
+%% \exclozetype{num|num|num|}
+%% \exname{EP1}
+%% \exsection{probabilidad}

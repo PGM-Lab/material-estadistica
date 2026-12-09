@@ -1,0 +1,39 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio 3: Distribución normal en tenis (velocidad del servicio)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+set.seed(NULL)
+mu3 <- round(runif(1, 160, 190), 1)
+sigma3 <- round(runif(1, 8, 15), 1)
+x3 <- round(runif(1, 150, 200), 1)
+xa3 <- round(runif(1, 150, 200), 1)
+
+P_exacta3 <- dnorm(x3, mean=mu3, sd=sigma3)
+P_menor_x3 <- pnorm(xa3, mean=mu3, sd=sigma3)
+esperanza3 <- mu3
+
+sol3_1 <- formatC(round(P_exacta3, 5), format='f', digits=5)
+sol3_2 <- formatC(round(P_menor_x3, 4), format='f', digits=4)
+sol3_3 <- formatC(round(esperanza3, 1), format='f', digits=1)
+sol3 <- paste(sol3_1, sol3_2, sol3_3, sep='|')
+@
+
+\begin{question}
+La velocidad del primer servicio de una tenista profesional se distribuye normalmente con media \Sexpr{mu3} km/h y desviación típica \Sexpr{sigma3} km/h. Calcula:
+
+\begin{enumerate}
+  \item El valor de la densidad para un servicio de \Sexpr{x3} km/h. ~##ANSWER1##~
+  \item La probabilidad de que la velocidad del servicio sea inferior a \Sexpr{xa3} km/h. ~##ANSWER2##~
+  \item ¿Cuál es la velocidad media esperada? ~##ANSWER3##~
+\end{enumerate}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol3}}
+%% \extol{0.001}
+%% \exclozetype{num|num|num|}
+%% \exname{EN3}
+%% \exsection{probabilidad}

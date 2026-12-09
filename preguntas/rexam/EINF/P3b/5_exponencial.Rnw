@@ -1,0 +1,220 @@
+% Descripción de la actividad: distribución normal, sencilla.
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 4)
+
+@
+
+<<echo=FALSE, results=hide>>=
+### Definir las distribuciones
+# X_i = Tiempo de vida, en años, de un torno de la marca i"
+# X_i -> Exp(lambda_i), con i = {A, B, C}
+lamb = sample(2:9,3)
+# Marca A
+lambA = 1/lamb[1]
+# Marca B
+lambB = 1/lamb[2]
+# Marca C
+lambC = 1/lamb[3]
+
+
+
+# Sucesos:
+# A, (B, C) = El torno es de la marca A (B, C)
+p = diff(sort(c(sample(seq(0.2, 0.8, 0.15),2),1)))
+sum(p)
+pA = p[1]
+pB = p[2]
+pC = 1-sum(p)
+
+@
+
+
+<<echo=FALSE, results=hide>>=
+# Calcular media -----
+m = c("A", "B", "C")
+s = sample(1:3,1)
+
+# Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("Calcula el tiempo de vida medio de un torno de la marca ", m[s],".")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  psol = switch (s,
+    1/lambA,
+    1/lambB,
+    1/lambC
+  )
+  
+
+  solutions = append(solutions, psol)
+
+@
+
+<<>>=
+# Calcular cuantil -----  
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+
+  p = round(runif(1, 0.01, 0.2),2)
+  pquest = paste0("Calcula el tiempo de vida mínimo del ",p*100,"\\% de los tornos de la marca ",m[s]," que más duran.")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  psol = switch (s,
+    qexp((1-p),lambA),
+    qexp((1-p),lambB),
+    qexp((1-p),lambC)
+  )
+  solutions = append(solutions, psol)
+  
+@
+
+<<>>=
+# P(X < x) -----
+ 
+  x0 = sample(round(qexp(seq(0.3, 0.9, 0.1), 1/lamb[s]),1),1)
+  
+  
+    # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  k = sample(1:2, 1)
+  
+  pquest = paste0("Calcula la probabilidad de que un torno de la marca ",m[s]," dure ",c("más", "menos")[k]," de ",x0," años.")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+  
+  # Calcular P(X > x0) o P(X<x0)
+  p = switch (k,
+    1-pexp(x0, 1/lamb[s]),
+    pexp(x0, 1/lamb[s])
+  )
+  
+  
+  psol = p
+  solutions = append(solutions, psol)
+@
+
+
+<<>>=
+# Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+
+
+  pquest = paste0("Si compramos un tipo de maquinaria de esa fábrica, ¿cuál es la probabilidad de que el torno aguante ",c("más", "menos")[k]," de ",x0," años?.")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+  
+  pM = c(pA, pB, pC)
+
+  # Teorema probabilidad total
+  psol = switch (k,
+    sum((1-pexp(x0, 1/lamb))*pM),
+    sum(pexp(x0, 1/lamb)*pM)
+  )
+
+
+  
+  solutions = append(solutions, psol)
+@
+
+
+
+
+<<echo=FALSE, results=hide>>=
+
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+@
+
+
+
+\begin{question}
+
+Una fábrica de maquinaria industrial monta tornos de tres marcas, A, B y C. Se sabe que el \Sexpr{pA*100}\% de la maquinaria montada lleva tornos de la marca A, el \Sexpr{pB*100}\% de marca B y el resto de marca C. Los tiempos de vida, en años, de las tres marcas de tornos tienen las siguientes funciones de densidad: 
+
+$$
+f_A(x) = \frac{1}{\Sexpr{lamb[1]}}e^{-\frac{1}{\Sexpr{lamb[1]}}x}; ~~~ \enspace ~~~f_B(x) = \frac{1}{\Sexpr{lamb[2]}}e^{-\frac{1}{\Sexpr{lamb[2]}}x}; ~~~ \enspace ~~~f_C(x) = \frac{1}{\Sexpr{lamb[3]}}e^{-\frac{1}{\Sexpr{lamb[3]}}x}, ~~~ \enspace \text{ en todo caso con }~~x>0
+$$
+
+
+
+
+Contesta las siguientes preguntas expresando el resultado con, al menos, 4 decimales.
+
+\begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions))
+))
+@
+\end{itemize}
+
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{Modelos continuos}
+%% \exsection{Exponencial}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

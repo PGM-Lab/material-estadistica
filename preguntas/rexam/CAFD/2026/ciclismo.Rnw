@@ -1,0 +1,209 @@
+<<echo=FALSE, results=hide>>=
+library(MASS)
+library(haven)
+
+## GENERACIÓN DE DATOS: CICLISMO ----
+create_table <- function() {
+  det_R = FALSE
+  while(det_R == FALSE){
+    n = sample(120:180, 1)
+    r1 = runif(1, 0.75, 0.92) # Alta correlación entre esfuerzo y pulso
+    R = matrix(c(1, r1, r1, 1), nrow = 2)
+    eig = eigen(R)$values
+    if(all(eig > 0)){
+      det_R = TRUE
+      df = as.data.frame(mvrnorm(n = n, mu = c(0,0), Sigma = R, empirical = TRUE))
+    }
+  }
+  
+  scaleInterval = function(x, a, b){ ((x-min(x))/(max(x)-min(x))*(b-a))+a }
+  
+  # Potencia en Vatios (X) y Frecuencia Cardíaca (Y)
+  x = scaleInterval(df$V1, 150, 450) 
+  y = scaleInterval(df$V2, 110, 195)
+  
+  # Nivel: Amateur (1) o Profesional (2)
+  Nivel = factor(sample(1:2, n, replace = T, prob = c(0.6, 0.4)), labels = c("Amateur", "Pro"))
+  # Índice de Recuperación (0-10): 
+  Recup = round(runif(n, 3, 10))
+  
+  return(data.frame(Vatios = x, FC = y, Nivel = Nivel, IndiceRec = Recup))
+}
+
+dat <- create_table()
+n = nrow(dat)
+haven::write_sav(dat, 'test_ciclismo.sav')
+
+## MODEL FIT ----
+model.fit = function(df_fit, dep_name){
+  y_val = df_fit[[dep_name]]
+  x_val = df_fit[[setdiff(c("Vatios", "FC"), dep_name)]]
+  
+  mlin = lm(y_val ~ x_val)
+  mquad = lm(y_val ~ x_val + I(x_val^2))
+  mpot = lm(log(y_val) ~ log(x_val))
+  minv = lm(y_val ~ I(1/x_val))
+  mexp = lm(log(y_val) ~ x_val)
+  
+  r2s = c(summary(mlin)$r.squared, summary(mquad)$r.squared, summary(mpot)$r.squared, 
+          summary(minv)$r.squared, summary(mexp)$r.squared)
+  
+  coefs = list(
+    c(coef(mlin)[1], coef(mlin)[2], NA),
+    c(coef(mquad)[1], coef(mquad)[2], coef(mquad)[3]),
+    c(exp(coef(mpot)[1]), coef(mpot)[2], NA),
+    c(coef(minv)[1], coef(minv)[2], NA),
+    c(exp(coef(mexp)[1]), coef(mexp)[2], NA)
+  )
+  return(list(r2s = r2s, coefs = coefs))
+}
+
+## SOLUCIONES ----
+solutions <- rep(list(""), 9)
+ans_list <- rep(list(""), 9)
+
+mfit = model.fit(dat, "FC")
+k = sample(1:5, 1)
+modelo_tex = c("$y = a+bx$", "$y = a+bx+cx^2$", "$y = ax^b$", "$y = a+b/x$", "$y = ae^{bx}$")[k]
+
+solutions[[1]] = round(mfit$coefs[[k]][1], 3)
+solutions[[2]] = round(mfit$coefs[[k]][2], 3)
+solutions[[3]] = round(mfit$r2s[k]*100, 3)
+
+# Predicción con modelo más fiable
+k_comp = sort(sample(1:5, 3))
+nombres_mod = c("Lineal", "Cuadrático", "Potencial", "Inverso", "Exponencial")
+q2_text = paste(nombres_mod[k_comp], collapse = ", ")
+best_idx = k_comp[which.max(mfit$r2s[k_comp])]
+x0 = round(runif(1, 200, 400)) # Vatios para la predicción
+
+c_best = mfit$coefs[[best_idx]]
+pred = switch(best_idx, 
+              c_best[1] + c_best[2]*x0,
+              c_best[1] + c_best[2]*x0 + c_best[3]*x0^2,
+              c_best[1] * x0^c_best[2],
+              c_best[1] + c_best[2]/x0,
+              c_best[1] * exp(c_best[2]*x0))
+solutions[[4]] = round(pred, 3)
+
+#Q7: INTERPRETACIÓN VISUAL DEL GRÁFICO
+# Definimos las opciones de respuesta
+op7 = c('Relación inversa (a más vatios, menos pulsaciones)', 
+        'Relación directa (a más vatios, más pulsaciones)', 
+        'No existe una relación clara entre las variables')
+
+# Como r1 es positivo (0.75 a 0.92), la relación siempre es directa
+sol7 = c(0, 1, 0) 
+solutions[[5]] = paste0(sol7, collapse = '')
+ans_list[[5]] = op7
+
+
+
+# Moda de Nivel
+counts = table(dat$Nivel)
+sol_nivel = rep(0, 2); sol_nivel[which.max(counts)] = 1
+solutions[[6]] = paste(sol_nivel, collapse = "")
+ans_list[[6]] = c("Amateur", "Pro")
+
+# Filtrado por Índice de Recuperación (Recuperados >= 7)
+recuperados = subset(dat, IndiceRec >= 7)
+solutions[[7]] = round(mean(recuperados$Vatios), 3)
+solutions[[8]] = round(prop.table(table(recuperados$Nivel))["Pro"] * 100, 3)
+solutions[[9]] = round(median(recuperados$FC), 3)
+
+sol = paste(unlist(solutions), collapse = '|')
+options = unlist(ans_list)
+@
+
+\begin{question}
+En un laboratorio de fisiología del ejercicio se realiza un test incremental a \Sexpr{n} ciclistas para monitorizar su rendimiento. Se recogen las siguientes variables:
+
+\begin{itemize}
+\item \textbf{Vatios}: Potencia media generada en el último escalón del test.
+\item \textbf{FC}: Frecuencia cardíaca máxima alcanzada (ppm).
+\item \textbf{Nivel}: Categoría del ciclista (Amateur o Pro).
+\item \textbf{IndiceRec}: Índice de recuperación post-esfuerzo (de 0 a 10).
+\end{itemize}
+
+Utilice el archivo \url{test_ciclismo.sav} y responda con 3 decimales:
+
+\begin{itemize}
+
+\item Para explicar la \textbf{FC} estimada según los \textbf{Vatios}, ajuste el modelo: \Sexpr{modelo_tex} 
+
+
+\begin{tabular}{|cc|}
+\hline
+   $a$ & ~##ANSWER1##~  \\ \hline
+   $b$ & ~##ANSWER2##~  \\ \hline
+   $R^2$ & ~##ANSWER3##~ \\
+\hline
+\end{tabular}
+
+
+     
+
+\item Compare los modelos \textbf{\Sexpr{q2_text}}. Utilizando el más fiable ($R^2$ más alto), ¿qué FC se predice para un ciclista que genera \Sexpr{x0} Vatios? ~##ANSWER4##~
+
+
+\item Observa el siguiente gráfico de dispersión que relaciona la carga externa (Vatios) con la respuesta fisiológica (FC) de los ciclistas, ¿Qué tipo de relación se observa entre las variables según la tendencia de la nube de puntos?: ~##ANSWER5##~
+
+\end{itemize}
+
+
+<<grafico_ciclismo, fig=TRUE, height=4, width=5, echo=FALSE, results=hide, fig.path='', fig.cap='', dev='png'>>=
+# Forzamos márgenes limpios
+par(mar = c(4, 4, 2, 1))
+
+# Aseguramos que los colores no den error si hay NAs
+colores_plot <- c("royalblue", "firebrick")
+nivel_num <- as.numeric(dat$Nivel)
+
+plot(dat$Vatios, dat$FC, 
+     pch = 19, 
+     col = colores_plot[nivel_num],
+     xlab = "Potencia (Vatios)", 
+     ylab = "Frecuencia Cardíaca (ppm)",
+     main = "Relación Vatios vs FC")
+
+legend("bottomright", 
+       legend = levels(dat$Nivel), 
+       col = colores_plot, 
+       pch = 19, 
+       bty = "n", 
+       cex = 0.8)
+@
+
+
+
+
+\begin{itemize}
+
+\item Según los datos, ¿qué perfil de ciclista ha sido más frecuente en el test? ~##ANSWER6##~
+
+
+\item Seleccione solo a los ciclistas con un buen estado de recuperación (\textbf{IndiceRec mayor o igual a 7}) y calcule:
+
+    
+\begin{tabular}{|cc|}
+\hline
+   Potencia (vatios) media & ~##ANSWER7##~  \\ \hline
+   Porcentaje de ciclistas nivel Pro & ~##ANSWER8##~ \%  \\ \hline
+  Mediana de la Frecuencia Cardíaca &  ~##ANSWER9##~ \\
+\hline
+\end{tabular}
+
+\end{itemize}
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+@
+\end{question}
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.005}
+%% \exclozetype{num|num|num|num|schoice|schoice|num|num|num}
+%% \exname{CiclismoRegresion}

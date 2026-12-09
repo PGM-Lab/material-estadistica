@@ -1,0 +1,203 @@
+<<echo=FALSE, results=hide>>=
+# setwd(dirname(rstudioapi::getActiveDocumentContext()$path))
+# dat = read.csv('andarax.csv') # datos reales: simular a partir de su matriz de covarianzas
+library(factoextra)
+## DATA GENERATION
+  scaleInterval = function(x, a, b){
+    ((x-min(x))/(max(x)-min(x))*(b-a))+a
+  }
+  
+  perturbacion = function(p){
+    m = matrix(runif(p*p, 0.1, 1.5), ncol = p) 
+    
+    m = m+t(m)-diag(diag(m)) # hacerla simetrica
+    m
+  }
+  
+
+
+create_table <- function() {
+    library(MASS)
+    
+    p = ncol(dat)
+    mp = perturbacion(p) # variacion multivarante
+    v = runif(1, 0.8, 1.4) # variacion univariante con respecto a los datos reales
+    
+    R = cov(dat)
+    R = R*mp # perturbar matriz de covarianzas
+    eigen(R)$value
+    R = Matrix::nearPD(R)$mat # matriz definida positiva
+    R
+    
+    
+    mu = sapply(dat, mean)*v
+    mins = sapply(dat, min)*v
+    maxs = sapply(dat, max)*v
+    
+    
+    
+    df = as.data.frame(mvrnorm(n=n, mu=mu, Sigma=R, empirical=TRUE))
+    df = as.data.frame(sapply(1:p, function(i){scaleInterval(df[,i], mins[i], maxs[i])})) # re-escalar variables
+    
+    colnames(df) = colnames(dat)
+    round(cor(df),3)
+    round(cor(dat),3)
+    
+    # Seleccionar 10 variables
+    id = sample(1:p, 10)
+    df2 = df[,id]
+    
+    return(df2)
+}
+
+
+
+n = sample(40:55,1)
+datos <- create_table()
+
+vars = colnames(datos)
+
+write.table(datos, 'andarax.xls', row.names = F)
+
+
+
+
+
+
+## QUESTION/ANSWER GENERATION
+questions <- list()
+solutions <- list()
+options <- as.list(rep('',7))
+cloze_type <- as.list(rep('num',7))
+
+
+# Clúster jerárquico aglomerativo ----
+
+df = as.data.frame(scale(datos))
+
+d_eu = dist(df, method = 'euclidean')
+tree_ward = hclust(d_eu, method = 'ward.D2')
+h = sort(tree_ward$height, decreasing = T)
+h = sapply(1:(length(h)-1), function(i){mean(c(h[i],h[i+1]))})
+
+  ## CORTE DENDROGRAMA ----
+  k = sample(1:5, 1)
+  h1 = round(h[k],1)
+  a = rect.hclust(tree_ward, h = h1)
+  
+  questions[[1]] = paste0('¿Cuántos grupos obtendremos si cortamos el árbol a una altura h = ', h1,'? ~##ANSWER1##~')
+
+  solutions[[1]] = length(a)
+  
+
+  
+  ## TAMAÑO DE CADA GRUPO ----
+  
+  questions[[2]] = paste0('Agrupa los elementos en 3 grupos. ¿Cuántos puntos de muestreo hay en cada grupo?')
+  grupos = cutree(tree_ward, k = 3)
+  solutions[[2]] = unname(table(grupos))
+  cloze_type[[2]] <- rep('num',3)
+
+  ## CARACTERIZACION GRUPOS -----
+  
+  k = sample(1:10,1)
+  g = sample(1:3,1)
+  questions[[3]] = paste0('Calcula el valor medio de cada variable en cada grupo. ¿A cuántas unidades de desviación típica con respecto a la media global se sitúa en promedio la variable ',vars[k],' en el Grupo ', g,'? (Incluye el signo negativo si es necesario) ~##ANSWER5##~ ')
+  mean_group = aggregate(df, by = list(grupos), FUN = mean)
+  
+  solutions[[3]] = mean_group[g,k+1]
+
+  
+  
+  max_car = apply(mean_group[,-1],1, function(x) max(abs(x)))
+  g_car = setdiff(1:3,which.min(max_car))
+  k = sample(1:2,1)
+  questions[[4]] = paste0('¿Qué variable es la que más caracteriza al Grupo ',g_car[k],'? Escribe el nombre de la variable tal como aparece en el conjunto de datos. ~##ANSWER6##~ ')
+  v_max = apply(mean_group[,-1],1, function(x) which.max(abs(x)))[g_car[k]]
+  solutions[[4]] = vars[v_max]
+  cloze_type[[4]] = 'string'
+  
+
+# Cluster no jerarquico - kmeans -----
+
+  s = sample(0:500, 1)
+  set.seed(s)
+  km = kmeans(df, centers = 3)
+
+  fviz_cluster(km, data = df)
+  questions[[5]] = paste0('Aplica el algoritmo k-medias con k = 3. Para que los resultados sean reproducibles, cada vez que llames a kmeans, ejecuta antes la siguiente orden: \\\\texttt{set.seed(',s,')} (si no haces esto, cada vez que ejecutes la función kmeans() los resultados variarán). ', 
+                          'De los grupos obtenidos, ¿cuál es el más homogéneo? Escribe 1, 2, o 3. ~##ANSWER7##~ ')
+  
+  solutions[[5]] = which.min(km$withinss)
+
+  k = sample(1:3,1)
+  questions[[6]] = paste0('¿Cuál es la variabilidad interna del clúster ', k, '? ~##ANSWER8##~ ')
+  
+  solutions[[6]] = km$withinss[k]
+  
+  
+  questions[[7]] = paste0('¿Qué porcentaje de la variabilidad total de los datos corresponde a la variabilidad entre grupos? Redondea la respuesta a un solo decimal. ~##ANSWER9##~ ')
+  
+  solutions[[7]] = round(km$betweenss/km$totss*100,1)
+  
+  
+
+## PREPARAR METAINFORMACION ----
+
+options = unlist(options)
+
+
+cloze_type = unlist(cloze_type)
+
+sol = paste(unlist(solutions), collapse = "|")
+cloze_type = paste(cloze_type, collapse = '|')
+
+@
+
+\begin{question}
+  El archivo \textbf{\url{andarax.xls}} contiene 10 variables fisico-químicas medidas en \Sexpr{n} puntos de muestreo situados a lo largo del río Andarax. Contesta a las siguientes preguntas usando \textbf{al menos 2 decimales}.
+
+
+\begin{enumerate}
+\item Estandariza los datos y calcula un clúster jerárquico aglomerativo con el método de Ward y distancia euclídea. Representa el resultado con un gráfico apropiado.
+  \begin{enumerate}
+    \item \Sexpr{questions[[1]]} 
+    \item \Sexpr{questions[[2]]}
+<<echo=FALSE, results=tex>>=
+m = data.frame(Grupo1 = "~##ANSWER2##~", Grupo2 = "~##ANSWER3##~", Grupo3 ="~##ANSWER4##~")
+library(xtable)
+print(xtable(m), sanitize.text.function = function(x){x}, include.rownames = FALSE, include.colnames = T)
+@
+    
+    \item \Sexpr{questions[[3]]} 
+    \item \Sexpr{questions[[4]]}
+  \end{enumerate}
+\item Usando los datos estandarizados, agrupa las observaciones usando el algoritmo k-medias. Para seleccionar el número óptimo de clústers, utiliza el método del codo.
+  \begin{enumerate}
+    \item \Sexpr{questions[[5]]} 
+    \item \Sexpr{questions[[6]]}
+    \item \Sexpr{questions[[7]]} 
+    \item Representa gráficamente los grupos obtenidos.
+  \end{enumerate}
+
+
+
+<<echo=FALSE, results=tex>>=
+
+answerlist(options)
+
+@
+
+
+\end{enumerate}
+\end{question}
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{Tema8:Cluster}
+%% \exsection{Autoevaluacion cluster}
+%% \exextra[numwidth,logical]{6}

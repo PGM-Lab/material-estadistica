@@ -1,0 +1,66 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio: Probabilidad condicionada en corredores (3 preguntas)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+set.seed(NULL)
+
+# --- Generación aleatoria de parámetros ---
+total <- sample(50:120, 1)
+A_abs <- sample(20:(total - 15), 1)         # 10 km
+B_abs <- sample(15:(total - 10), 1)         # media maratón
+AB_abs <- sample(5:min(A_abs, B_abs), 1)    # ambas
+
+while (A_abs + B_abs - AB_abs > total) {
+  AB_abs <- sample(5:min(A_abs, B_abs), 1)
+}
+
+solutions <- rep(list(""), 3)
+
+# probabilidades
+A <- A_abs / total
+B <- B_abs / total
+AB <- AB_abs / total
+P_union <- A + B - AB
+P_ninguno <- 1 - P_union
+P_A_dado_B <- AB / B
+
+# respuestas
+solutions[1] = round(P_ninguno,2)
+solutions[2] = round(P_union,2)
+solutions[3] = round(P_A_dado_B,2)
+
+sol = paste(solutions, collapse="|")
+@
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Enunciado
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{question}
+
+En un club de corredores con \Sexpr{total} miembros:
+\begin{itemize}
+  \item \Sexpr{A_abs} han participado en una carrera de 10 km.
+  \item \Sexpr{B_abs} han participado en una media maratón.
+  \item \Sexpr{AB_abs} han participado en ambas pruebas.
+\end{itemize}
+
+Calcula las siguientes probabilidades (expresadas con 2 decimales):
+
+\begin{itemize}
+  \item Que un corredor no haya participado en ninguna de las dos pruebas: ~##ANSWER1##~
+  \item Que haya participado en al menos una de las dos pruebas: ~##ANSWER2##~
+  \item Que haya hecho 10 km dado que hizo media maratón: ~##ANSWER3##~
+\end{itemize}
+
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{num|num|num|}
+%% \exname{EC7_3preguntas}
+%% \exsection{probabilidad condicionada}

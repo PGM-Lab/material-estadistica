@@ -1,0 +1,63 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio: Fútbol y baloncesto (versión aleatoria)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+# --- Generación aleatoria de parámetros ---
+set.seed(NULL)  # aleatoriedad real
+
+total <- sample(150:300, 1)              # total de alumnos
+A_abs <- sample(80:(total - 50), 1)      # fútbol
+B_abs <- sample(50:(total - 30), 1)      # baloncesto
+AB_abs <- sample(20:min(A_abs, B_abs), 1) # ambos
+
+# aseguramos coherencia lógica
+while (A_abs + B_abs - AB_abs > total) {
+  AB_abs <- sample(10:min(A_abs, B_abs), 1)
+}
+
+solutions <- rep(list(""), 2)
+
+# cálculo de probabilidades
+A <- A_abs / total
+B <- B_abs / total
+AB <- AB_abs / total
+P_union <- A + B - AB
+P_solo_uno <- P_union - AB
+
+## Preguntas
+solutions[1] = P_union       # al menos uno
+solutions[2] = P_solo_uno    # solo uno
+sol = paste(solutions, collapse = '|')
+@
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Enunciado
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{question}
+
+En un centro deportivo con \Sexpr{total} alumnos:
+\begin{itemize}
+  \item \Sexpr{A_abs} practican fútbol.
+  \item \Sexpr{B_abs} practican baloncesto.
+  \item \Sexpr{AB_abs} practican ambos deportes.
+\end{itemize}
+
+Calcula las siguientes probabilidades (Expresa el resultado con 2 decimales):
+
+\begin{itemize}
+\item Que un alumno practique \textbf{al menos uno de los dos deportes}: ~##ANSWER1##~
+\item Que practique \textbf{solo uno} de ellos: ~##ANSWER2##~
+\end{itemize}
+
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{num|num|}
+%% \exname{EC2}
+%% \exsection{probabilidad}

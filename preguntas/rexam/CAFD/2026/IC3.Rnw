@@ -1,0 +1,98 @@
+<<echo=FALSE, results=hide>>=
+library(dplyr)
+
+##### 
+# n para cada grupo de atletas
+n_trad <- sample(20:35, 1)
+n_vbt   <- sample(20:35, 1)
+n_total <- n_trad + n_vbt
+
+# Altura de salto (CMJ) en cm
+# El grupo VBT suele mostrar mejoras con menor fatiga
+mu_trad <- runif(1, 32, 35) 
+mu_vbt  <- runif(1, 36, 39)
+sigma   <- runif(1, 3, 5)
+
+alpha <- 0.05 # Nivel de confianza al 95%
+
+##### 2. GENERACIÓN DE LA BASE DE DATOS
+datos_trad <- data.frame(
+  Atleta = 1:n_trad,
+  Metodo = "Tradicional",
+  Salto_CMJ = round(rnorm(n_trad, mu_trad, sigma), 1)
+)
+
+datos_vbt <- data.frame(
+  Atleta = (n_trad + 1):n_total,
+  Metodo = "VBT",
+  Salto_CMJ = round(rnorm(n_vbt, mu_vbt, sigma), 1)
+)
+
+datos_final <- rbind(datos_trad, datos_vbt)
+
+##### 3. EXPORTACIÓN
+haven::write_sav(datos_final, "salto.sav")
+
+
+##### 4. CÁLCULO DE SOLUCIONES
+# Estadísticos Descriptivos
+desc_stats <- datos_final %>%
+  group_by(Metodo) %>%
+  summarize(
+    media = mean(Salto_CMJ),
+    desv  = sd(Salto_CMJ),
+    n     = n()
+  )
+
+# Extraer valores para las respuestas
+m_vbt   <- desc_stats$media[desc_stats$Metodo == "VBT"]
+sd_trad <- desc_stats$desv[desc_stats$Metodo == "Tradicional"]
+n_total_real <- n_total
+
+# IC 95% para el grupo VBT
+se_vbt   <- desc_stats$desv[desc_stats$Metodo == "VBT"] / sqrt(n_vbt)
+t_crit   <- qt(1 - alpha/2, df = n_vbt - 1)
+ic_inf_vbt <- m_vbt - t_crit * se_vbt
+ic_sup_vbt <- m_vbt + t_crit * se_vbt
+
+# Vector de soluciones final
+solutions <- c(
+  round(m_vbt, 2),        # Media VBT
+  round(sd_trad, 2),      # Desv. Tradicional
+  n_total_real,           # Tamaño muestra total
+  round(ic_inf_vbt, 2),   # Límite Inferior VBT
+  round(ic_sup_vbt, 2),    # Límite Superior VBT
+  n_trad                   # número de deportistas con entrenamiento tradicional
+)
+
+sol <- paste(solutions, collapse = '|')
+@
+
+\begin{question}
+Un preparador físico ha testado la potencia de salto vertical (CMJ) en dos grupos de deportistas tras 8 semanas de entrenamiento, durante las cuales un grupo siguió un método de entrenamiento radicional y el otro un método basado en la velocidad (denominado VBT). Los datos obtenidos se encuentran en el archivo \url{salto.sav}. Usando al menos 3 decimales, responde a las siguientes preguntas:
+
+
+
+\begin{enumerate}
+    \item ¿Cuál es la altura de salto media para el grupo VBT? ~##ANSWER1##~
+    \item ¿Cuál es la desviación típica del grupo que entrena siguiendo el método tradicional? ~##ANSWER2##~
+    \item ¿Cuántos deportistas hay en total?~##ANSWER3##~
+    \item ¿Cuántos deportistas han seguido el método tradicional? ~##ANSWER6##~
+    \item Calcula el intervalo de confianza al 95\% para la media del grupo VBT:
+\end{enumerate}
+
+\begin{tabular}{|l|c|}
+  \hline
+   IC Inferior (VBT) & ~##ANSWER4##~ \\
+  \hline
+   IC Superior (VBT) & ~##ANSWER5##~ \\
+  \hline
+\end{tabular}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.05}
+%% \exclozetype{num|num|num|num|num|num}
+%% \exname{CienciasDeporte_SPSS_Completo}

@@ -1,0 +1,39 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio 2: Distribución normal en fútbol (peso de jugadores)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+set.seed(NULL)
+mu2 <- round(runif(1, 70, 80), 1)
+sigma2 <- round(runif(1, 5, 10), 1)
+x2 <- round(runif(1, 60, 90), 1)
+xa2 <- round(runif(1, 60, 90), 1)
+
+P_exacta2 <- dnorm(x2, mean=mu2, sd=sigma2)
+P_menor_x2 <- pnorm(xa2, mean=mu2, sd=sigma2)
+esperanza2 <- mu2
+
+sol2_1 <- formatC(round(P_exacta2, 5), format='f', digits=5)
+sol2_2 <- formatC(round(P_menor_x2, 4), format='f', digits=4)
+sol2_3 <- formatC(round(esperanza2, 1), format='f', digits=1)
+sol2 <- paste(sol2_1, sol2_2, sol2_3, sep='|')
+@
+
+\begin{question}
+El peso de los jugadores de un equipo de fútbol sigue una distribución normal con media \Sexpr{mu2} kg y desviación estándar \Sexpr{sigma2} kg. Calcula:
+
+\begin{enumerate}
+  \item El valor de la densidad para un jugador que pesa \Sexpr{x2} kg. ~##ANSWER1##~
+  \item La probabilidad de que un jugador pese menos de \Sexpr{xa2} kg. ~##ANSWER2##~
+  \item ¿Cuál es el peso promedio esperado? ~##ANSWER3##~
+\end{enumerate}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol2}}
+%% \extol{0.001}
+%% \exclozetype{num|num|num|}
+%% \exname{EN2}
+%% \exsection{probabilidad}

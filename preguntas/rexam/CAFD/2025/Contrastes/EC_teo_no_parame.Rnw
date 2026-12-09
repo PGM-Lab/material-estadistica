@@ -1,0 +1,308 @@
+% Descripción de la actividad: distribución normal, sencilla.
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 7)
+
+@
+
+
+
+
+<<>>=
+# Cotraste normalidad -----
+
+   # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("Para realizar un intervalo de confianza para la media de una variable visto en el Tema 6 ")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  op = c("es necesario comprobar la normalidad de la variable",
+         "solo hay que estimar la media", 
+         "no influye si los datos proceden de una distribución binomial",
+         "Ninguna de las anteriores.")
+
+
+  sol = c(1,0,0, 0)
+  s = c(sample(1:3),4)
+
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = op[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+@
+
+
+<<>>=
+# Contraste normalidad-----
+
+   # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("Cuando se realiza un contraste de normalidad, se tiene que ")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  op = c("la hipótesis nula afirma que la variable no sigue una distribución normal",
+         "la hipótesis alternativa afirma la no normalidad de la variable ", 
+         "el test de Shapiro-Wilk es recomendable para muestras grandes",
+         "el test de Shapiro-Wilk es recomendable para muestras pequeñas")
+
+
+  sol = c(0,1,0,1)
+  s = sample(1:4,3)
+  
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = op[s]
+  cloze_type[[length(solutions)]] = 'mchoice'
+@
+
+<<>>=
+# Contraste normalidad -----
+
+   # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pvalues = round(runif(2,0.005,0.5),3)
+  alfa = sample(c(0.01,0.05,0.1),1)
+  conf = 1-alfa
+  
+  pquest = paste0("Se ha realizado un contraste de normalidad mediante los test de Kolmogorov-Smirnov y Shapiro-Wilk. Los p-valores obtenidos son ",pvalues[1], " y ", pvalues[2] , ", respectivamente. Si se ha fijado un nivel de confianza del ", conf*100,"\\%, ¿que decisión debemos tomar?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  op = c("Aceptar la hipótesis de normalidad",
+         "Rechazar la hipótesis de normalidad porque no se supera el test de Kolmogorov-Smirnov",
+         "Rechazar la hipótesis de normalidad porque no se supera el test de Shapiro-Wilk",
+         "Ninguna de ellas")
+  if(min(pvalues)>=alfa){# Se pasan ambos test
+    sol = c(1,0,0,0)
+  }else{
+    if(pvalues[1]<alfa){# falla el kstest
+    sol = c(0,1)
+  }else{
+    sol = c(0,0)
+  }
+  if(pvalues[2]<alfa){# falla el shaptest
+    sol = c(sol,1,0)
+  }else{
+    sol = c(sol,0,0)
+  }
+  }
+  s = sample(1:4)
+  
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = op[s]
+  cloze_type[[length(solutions)]] = 'mchoice'
+@
+
+
+<<>>=
+# chi^2 de Independencia -----
+
+   # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("Indica la opción verdadera: El test $\\chi^2$ de independencia")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  op = c("solo se puede emplear con variables cuantitativas",
+         "requiere que el tamaño muestral (cantidad de datos) sea inferior a 5 veces el número de clases", 
+         "requiere que el tamaño muestral (cantidad de datos) sea al menos a 5 veces el número de clases",
+         "no le afecta las frecuencias esperadas de la variable")
+
+
+  sol = c(0,0,1,0)
+  s = sample(1:4)
+  
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = op[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+@
+
+
+<<>>=
+# chi^2 de Independencia -----
+
+   # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("Indica las posibles opciones verdaderas para el test $\\chi^2$ de independencia")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  op = c("se puede emplear tanto con variables cuantitativas como cualitativas",
+         "requiere que el tamaño muestral (cantidad de datos) sea inferior a 5 veces el número de clases", 
+         "Ninguna de las opciones",
+         "no le afecta las frecuencias esperadas de la variable")
+
+
+  sol = c(1,0,0,0)
+  s = sample(1:4)
+  
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = op[s]
+  cloze_type[[length(solutions)]] = 'mchoice'
+@
+
+
+<<>>=
+# chi^2 de Independencia -----
+
+   # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("Si no es posible aplicar el test $\\chi^2$ de independencia porque no se cumple que el 80\\% de las frecuencias esperadas sea superior a 5, ¿qué podemos hacer?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  op = c("Añadir más clases a una de las variables",
+         "Agrupar valores de una variable", 
+         "Cambiar el nivel de significación")
+
+  sol = c(0,1,0)
+  s = sample(1:3)
+  
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = op[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+@
+
+
+
+<<>>=
+# chi^2 de Independencia -----
+
+   # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("Si se desea aplicar el test $\\chi^2$ para comprobar la independencia entre dos variables cuantitativas")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  op = c("se tiene que discretizar ambas variables",
+         "no es posible aplicarlo porque una de ellas debe ser de tipo nominal.", 
+         "se puede hacer con las variables originales directamente en SPSS",
+         "ninguna de ellas es correcta")
+
+
+  sol = c(1,0,0,0)
+  s = sample(1:4)
+  
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = op[s]
+  cloze_type[[length(solutions)]] = 'mchoice'
+@
+
+<<echo=FALSE, results=hide>>=
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+@
+
+
+<<echo=FALSE, results=hide>>=
+# Seleccionar preguntas
+s = sample(c(sample(1:3, 2), sample(4:7, 2)))
+
+questions = questions[s]
+
+for(i in 1:length(questions)){
+  q = questions[[i]]
+  q = strsplit(q, "~##")[[1]][1]
+  questions[[i]] = paste0(q, "~##ANSWER",i, "##")
+}
+
+options = options[s]
+solutions = solutions[s]
+cloze_type = cloze_type[s]
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+@
+
+
+
+\begin{question}
+
+
+
+\begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions))
+))
+@
+\end{itemize}
+
+
+
+
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.001}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{EC6}
+%% \exsection{EC_CH_no_par}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

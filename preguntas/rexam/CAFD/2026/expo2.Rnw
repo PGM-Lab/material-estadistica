@@ -1,0 +1,38 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio 2: Distribución exponencial en fútbol (tiempo entre goles)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+set.seed(NULL)
+lambda2 <- round(runif(1, 0.01, 0.05), 3)  # goles por minuto
+t2 <- sample(20:80, 1)
+tac2 <- sample(10:90, 1)
+
+P_exacta2 <- dexp(t2, rate=lambda2)
+P_menor_t2 <- pexp(tac2, rate=lambda2)
+esperanza2 <- 1/lambda2
+
+sol2_1 <- formatC(round(P_exacta2, 5), format='f', digits=5)
+sol2_2 <- formatC(round(P_menor_t2, 4), format='f', digits=4)
+sol2_3 <- formatC(round(esperanza2, 2), format='f', digits=2)
+sol2 <- paste(sol2_1, sol2_2, sol2_3, sep='|')
+@
+
+\begin{question}
+En un torneo de fútbol, el tiempo entre goles se distribuye exponencialmente con una tasa de \Sexpr{lambda2} goles por minuto. Calcula:
+
+\begin{enumerate}
+  \item El valor de la densidad en el minuto \Sexpr{t2}. ~##ANSWER1##~
+  \item La probabilidad de que se marque un gol antes del minuto \Sexpr{tac2}. ~##ANSWER2##~
+  \item ¿Cuál es el tiempo medio esperado entre goles? ~##ANSWER3##~
+\end{enumerate}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol2}}
+%% \extol{0.001}
+%% \exclozetype{num|num|num|}
+%% \exname{EE2}
+%% \exsection{probabilidad}

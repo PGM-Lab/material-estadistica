@@ -1,0 +1,357 @@
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 7)
+RNGversion("4.6.1")
+@
+
+<<echo = FALSE, results = hide>>=
+options(prompt = " ", continue = " ")
+@
+
+<<funcion generadora, echo = FALSE, results= hide>>=
+
+  generador_p = function(){
+    # Factor Bayes-----
+    igual = F
+    i = 0
+    while(igual == F){
+      i = i+1
+      seed = sample(1:1000, 1)
+      set.seed(seed)
+      
+      x = rbinom(n, 1, p)
+      
+      # Hipótesis: H0: p = p0; H1: p !=p0
+      p0 = p
+      
+      ## Exacto----
+      ## A priori de p
+      alfa0 = sample(2:10, 1) 
+      beta0 = sample(2:10, 1)
+      
+      
+      # Verosimilitud bajo H0
+      f_H0 = dbinom(sum(x), size = n, prob = p0)
+      f_H0
+      
+      # Distribución a priori bajo H1 (rho1(p) = pi(theta)/pi_1, 
+      # con pi(theta) la densidad a priori del parámtero y 
+      # pi_1 = integral_Theta{pi(theta)}, 
+      # siendo Theta todo el espacio salvo un punto, luego pi_1 = 1)
+      rho_1 = function(theta){
+        dbeta(theta, alfa0, beta0)/integrate(function(theta) dbeta(theta, alfa0, beta0), 0, 1)$value
+      }
+      
+      
+      # Verosimilitud bajo H1
+      f_H1 = function(theta){
+        dbinom(sum(x), size = n, prob = theta)*rho_1(theta)
+      }
+      integrate(f_H1, 0, 1)$value
+      
+      # Factor Bayes
+      B = f_H0/integrate(f_H1, 0, 1)$value
+      
+      
+      
+      ## Aproximado -----
+      e = 10^-6
+      
+      # Obtener distribucion a posteriori de p
+      alfa = alfa0+sum(x)
+      beta = beta0+n-sum(x)
+      
+      # Probabilidades a posteriori sobre el parámetro
+      p_H0 = pbeta(p0+e, alfa, beta)-pbeta(p0-e, alfa, beta) # H0 cierta
+      p_H1 = 1-p_H0# H1 cierta
+      p_H0;p_H1
+      
+      # Probabilidades a priori sobre el parámetro
+      pi_H0 = pbeta(p0+e, alfa0, beta0)-pbeta(p0-e, alfa0, beta0) # H0 cierta
+      pi_H1 = 1-pi_H0
+      pi_H0;pi_H1
+      
+      B_aprox = (p_H0/p_H1)/(pi_H0/pi_H1)
+      
+      
+      if(round(B,5) == round(B_aprox,5)){
+        igual = T
+      }
+      
+    }
+    
+    # Contraste clasico ----
+    clasico = binom.test(sum(x), length(x), p = p0)
+    
+    # Método Lindley ----
+    a = 0.05 # nivel de significación
+    IC = qbeta(c(a/2, 1-a/2), alfa, beta)
+    
+    # Función de pérdida ----
+    
+    
+    res = list(
+      x = x,
+      seed = seed,
+      alfa0 = alfa0,
+      beta0 = beta0,
+      pval = clasico$p.value,
+      B = B,
+      Lindley = IC,
+      i = i
+    )
+    return(res)
+    
+  }
+
+@
+
+
+<<generacion muestra, echo=FALSE, results=hide>>=
+### Distribución binomial
+
+p = sample(seq(0.2, 0.8, by = 0.05), 1) # parámetro "desconocido"
+n = sample(c(75, 100, 50), 1)
+
+
+resultados = generador_p()
+
+@
+
+
+<<clasico, echo=FALSE, results=hide>>=
+###### PREGUNTA clasico pvalor ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("Realiza un contraste de hipótesis frecuentista y calcula el p-valor. Utiliza para ello la función \\verb|binom.test()|.")
+  pquest = paste0(pquest, " $p-valor$ = ~##ANSWER",i, "##")
+  psol = resultados$pval
+  
+  # questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+  
+###### PREGUNTA clasico decision ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0(pquest, "\n\nA un nivel de significación del 5\\%, ¿qué decisión deberíamos tomar?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  conclusion = c('Rechazar $H_0$, puesto que $p-valor < 0.05$',
+                 'No rechazar $H_0$, puesto que $p-valor \\geq 0.05$',
+                 'Rechazar $H_0$, puesto que $p-valor \\geq 0.05$',
+                 'No rechazar $H_0$, puesto que $p-valor < 0.05$')
+
+  s = sample(1:4)
+  psol =  ifelse(resultados$pval>=0.05, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+  
+
+  
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+  
+  options[[length(solutions)]] = conclusion[s]
+  
+  cloze_type[[length(solutions)]] = 'schoice'
+@
+
+
+<<factor Bayes, echo=FALSE, results=hide>>=
+  ## A priori sobre p
+  a = resultados$alfa0 
+  b = resultados$beta0
+
+###### PREGUNTA Factor Bayes cálculo ######
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+pquest = paste0("Supongamos una distribución a priori sobre $\\theta \\sim Be(",a,",",b,")$. Contrasta las hipótesis mediante el factor Bayes. Puedes usar la función \\verb|integrate()|.")
+
+
+pquest = paste0(pquest, " $B = $ ~##ANSWER",i, "##")
+
+
+psol = resultados$B
+
+
+# questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+
+###### PREGUNTA factor Bayes decision ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0(pquest, "\n\n¿Qué decisión deberíamos tomar?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  conclusion = c('Rechazar $H_0$, puesto que $B < 1$',
+                 'No rechazar $H_0$, puesto que $B \\geq 1$',
+                 'Rechazar $H_0$, puesto que $B \\geq 1$',
+                 'No rechazar $H_0$, puesto que $B < 1$')
+
+  s = sample(1:4)
+  psol =  ifelse(resultados$B>=1, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+  
+
+  
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+  
+  options[[length(solutions)]] = conclusion[s]
+  
+  cloze_type[[length(solutions)]] = 'schoice'
+
+@
+
+
+
+<<Lindley, echo=FALSE, results=hide>>=
+
+###### PREGUNTA Lindey cálculo ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1):(ans_i+2)
+  
+  pquest = paste0("Contrasta las hipótesis usando el método de Lindley, suponiendo la misma distribución a priori que en el apartado anterior y construyendo un intervalo creíble al 95\\%.")
+  pquest = paste0(pquest, " $\\theta \\in $ [",paste0("~##ANSWER",i, "##", collapse = ", "), "]")
+  psol = list(resultados$Lindley)
+  
+  # questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+
+
+###### PREGUNTA Lindley decision ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0(pquest, "\n\n¿Qué decisión deberíamos tomar?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  conclusion = c('Rechazar $H_0$, puesto que $\\theta_0 \\not\\in IC$',
+                 'No rechazar $H_0$, puesto que $\\theta_0\\in IC$',
+                 'Rechazar $H_0$, puesto que $\\theta_0\\in IC$',
+                 'No rechazar $H_0$, puesto que $\\theta_0 \\not\\in IC$')
+
+  s = sample(1:4)
+  IC = resultados$Lindley
+  
+  psol =  ifelse(p >= IC[1] & p <= IC[2], paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+  
+
+  
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+  
+  options[[length(solutions)]] = conclusion[s]
+  
+  cloze_type[[length(solutions)]] = 'schoice'
+
+
+@
+
+
+<<echo=FALSE, results=hide>>=
+## METAINFORMACION ----
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+@
+
+
+
+\begin{question}
+
+Ejecuta las siguientes líneas en R antes de realizar los ejercicios:
+<<echo = TRUE, eval = FALSE, prompt = FALSE>>=
+# Establecer el generador de números aleatorios
+RNGversion("4.6.1")
+# Mostrar más decimales en la consola
+options(digits = 15)
+@
+
+%\verb|RNGversion("4.6.1")|. Responde a las preguntas usando al menos 3 decimales. Ejecuta \verb|options(digits = 15)| para mostrar más decimales en la consola.
+
+Genera una muestra de tamaño $n = \Sexpr{n}$ a partir de la distribución $Bin(1,\theta)$, con $\theta = \Sexpr{p}$ y semilla $s = \Sexpr{resultados$seed}$. 
+
+Considera las siguientes hipótesis sobre el parámetro $\theta$ de la distribución binomial:
+$$H_0: \theta = \Sexpr{p}$$
+$$H_1: \theta \neq \Sexpr{p}$$
+
+Responde las siguientes preguntas usando al menos 3 decimales.
+\begin{enumerate}
+
+
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", questions)
+))
+@
+
+\end{enumerate}
+
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.001}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{P3}
+%% \exsection{CH_binomial}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,367 @@
+% Descripción de la actividad: distribución exponencial, sencilla.
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 10)
+
+@
+
+
+
+<<echo=FALSE, results=hide>>=
+# ----------------------------------------
+# Parámetros aleatorios
+# ----------------------------------------
+
+
+# Casos para cada componente
+casoA = sample(c(1,2,3), 1)
+
+
+# Parametros weibull
+
+alphaA=1
+alphas = c(0.5,0.75,1.5,2)
+betas = c(4,5,6,8,10)
+if(casoA>1) alphaA = sample(alphas,1)
+
+betaA = sample(betas,1)
+
+
+# Tiempo en años
+t = sample(2:5,1)
+
+
+# Esperanzas
+Ea = betaA * gamma(1+1/alphaA)
+
+
+# Fiabilidad de componentes
+Ra = 1 - pweibull(t, alphaA, betaA)
+
+
+# número de opciones para D
+
+
+domD = sort(sample(c(1:4), 3))
+
+
+# Organización de los componentes
+tipos <- c("paralelo")
+
+
+conf_descr = list(
+  serie = "dispuestos de tal manera que si alguno falla, el subsistema falla",
+  paralelo = "dispuestos en configuración redundante para garantizar la disponibilidad"
+)
+
+
+
+# Costes
+
+costeA = sample(8:15,1) * 100
+costeF = sample(5:15,1) * 100
+horas = sample(8:24,1)
+
+
+
+
+
+
+
+
+
+# ----------------------------------------
+# Definición de componentes
+# ----------------------------------------
+
+
+
+
+
+# ----------------------------------------
+# Función recursiva de fiabilidad
+# ----------------------------------------
+calcular_fiabilidad <- function(S) {
+  if (S$tipo == "serie") {
+    S$R <- prod(sapply(S$subcomp, calcular_fiabilidad))
+  } else if (S$tipo == "paralelo") {
+    S$R <- 1 - prod(sapply(S$subcomp, function(c) 1 - calcular_fiabilidad(c)))
+  } else if (S$tipo != "simple") {
+    stop("Tipo desconocido")
+  }
+  return(S$R)
+}
+
+
+# Autenticación
+
+A = vector("list")
+R = c()
+for (j in 1:length(domD)){
+  A[[j]] = list(tipo = tipos[1],
+           R = NULL,
+           subcomp = lapply(1:domD[j], function(i) list(tipo = "simple", R = Ra, subcomp = list())))
+  
+  R = c(R, calcular_fiabilidad(A[[j]]))
+}
+
+
+##### Utilidades esperadas #####
+
+n = 1
+costeF
+costeA
+horas
+R
+domD
+
+j = 1
+
+util_fallo = c()
+util_nofallo = c()
+util = c()
+for (j in 1:length(domD)){
+
+  util_fallo = c(util_fallo, -(costeF*horas + costeA * domD[j]))
+  util_nofallo = c(util_nofallo, -(costeA * domD[j]))
+  util = c(util, util_fallo[j] * (1-R[j]) + util_nofallo[j] * R[j])
+}
+
+optD = which.max(util)
+MEU = util[optD]
+
+print(optD)
+print(util)
+
+
+get_dist_msg = function(caso, alpha, beta) {
+
+  Exp = beta * gamma(1+1/alpha)
+  
+  if(caso != 3){
+    # caso 1 y 2:
+    msg = paste0("sigue una distribución de Weibull con forma $\\\\alpha=",alpha,"$ y tiempo medio hasta el fallo de ",Exp," años.")
+  }else{
+    # caso 3:
+    x = 1 + 1/alpha
+    msg = paste0("sigue una distribución de Weibull con escala $\\\\beta=",beta,"$ y tiempo medio hasta el fallo de ",Exp," años. Ten en cuenta que $\\\\Gamma(",x,")=",gamma(x),"$.")    
+  }
+  msg
+}
+
+msgA = get_dist_msg(casoA, alphaA, betaA)
+
+
+cnames = c("servidor de autenticación")
+msg = c(msgA)
+
+@
+
+
+
+
+
+
+<<echo=FALSE, results=hide>>=
+
+
+
+###### PREGUNTA 1,2 ######
+
+for(j in sample(1:3,2)) {
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  
+  if(runif(1)>0.5) {
+    pquest = paste0("Calcula la probabilidad de que no se produzca fallo con ",domD[j]," servidor",ifelse(domD[j]>1,"es",""),".")
+    psol = R[j]
+  }else{
+    pquest = paste0("Calcula la probabilidad de que sí se produzca fallo con ",domD[j]," servidor",ifelse(domD[j]>1,"es",""),".")
+    psol = 1 - R[j]
+  }
+  
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+}
+################
+
+
+###### PREGUNTA 3,4,5 ######
+
+for(j in 1:3) {
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  
+  if(runif(1)>0.5) {
+    pquest = paste0("Calcula la utilidad cuando no hay fallo con ",domD[j]," servidor",ifelse(domD[j]>1,"es",""),".")
+    psol = util_nofallo[j]
+  }else{
+    pquest = paste0("Calcula la utilidad cuando sí hay fallo con ",domD[j]," servidor",ifelse(domD[j]>1,"es",""),".")
+    psol = util_fallo[j]
+  }
+  
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+}
+################
+
+
+###### PREGUNTA 6,7,8 ######
+
+for(j in 1:3) {
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("Calcula la utilidad esperada con ",domD[j]," servidor",ifelse(domD[j]>1,"es",""),".")
+  psol = util[j]
+
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+}
+################
+
+
+
+
+
+
+
+###### PREGUNTA 9 ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+pquest = paste0("Indica la política óptima.")
+psol = domD[optD]
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+
+
+###### PREGUNTA 10 ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+pquest = paste0("Calcula la máxima utilidad esperada.")
+psol = MEU
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+@
+
+
+
+
+
+
+
+
+
+<<echo=FALSE, results=hide>>=
+
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+@
+
+
+
+\begin{question}
+
+Una empresa de servicios en la nube desea analizar la fiabilidad del sistema principal de almacenamiento de datos de uno de sus centros de procesamiento. En dicho sistema se pueden instalar varios servidores de autentificación \Sexpr{conf_descr[tipos[1]]}. El tiempo de vida de cada \Sexpr{cnames[1]} \Sexpr{msg[1]}. Cada servidor tiene un coste de \Sexpr{costeA} euros. Si se produce un fallo en el sistema de autentificación, la empresa tardará \Sexpr{horas} horas en restablecer el servicio, independientemente del número de servidores instalados. Cada hora sin servicio supone pérdidas de \Sexpr{costeF} euros.
+Se desea decidir si se instalan \Sexpr{domD[1]}, \Sexpr{domD[2]} o \Sexpr{domD[3]} servidores, teniendo en cuenta la opción más económica. Representa este problema mediante un árbol de decisión para estudiar la mejor alternativa considerando un periodo de \Sexpr{t} años. Contesta las siguientes preguntas expresando los resultados con, al menos, \textbf{5 decimales}.
+
+
+\textbf{Importante:} la utilidad se debe maximizar, por lo tanto es el coste en negativo.
+
+
+\begin{itemize}
+
+
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions))
+))
+@
+\end{itemize}
+
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{C5}
+%% \exsection{Árboles de decisión}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

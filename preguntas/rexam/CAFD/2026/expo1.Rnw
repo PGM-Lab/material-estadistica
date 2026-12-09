@@ -1,0 +1,38 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio 1: Distribución exponencial en atletismo (tiempo entre llegadas)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+set.seed(NULL)
+lambda1 <- round(runif(1, 0.05, 0.25), 3)  # tasa de llegadas por segundo
+t1 <- sample(10:60, 1)                     # tiempo concreto
+tac1 <- sample(20:90, 1)                   # tiempo acumulado
+
+P_exacta1 <- dexp(t1, rate=lambda1)               # densidad (no probabilidad exacta)
+P_menor_t1 <- pexp(tac1, rate=lambda1)            # P(T <= t)
+esperanza1 <- 1/lambda1
+
+sol1_1 <- formatC(round(P_exacta1, 5), format='f', digits=5)
+sol1_2 <- formatC(round(P_menor_t1, 4), format='f', digits=4)
+sol1_3 <- formatC(round(esperanza1, 2), format='f', digits=2)
+sol1 <- paste(sol1_1, sol1_2, sol1_3, sep='|')
+@
+
+\begin{question}
+En una carrera popular, el tiempo entre la llegada de los corredores a meta sigue una distribución exponencial con tasa \Sexpr{lambda1} corredores por segundo. Calcula:
+
+\begin{enumerate}
+  \item El valor de la función de densidad en \Sexpr{t1} segundos. ~##ANSWER1##~
+  \item La probabilidad de que un corredor llegue antes de \Sexpr{tac1} segundos. ~##ANSWER2##~
+  \item ¿Cuál es el tiempo medio esperado entre llegadas? ~##ANSWER3##~
+\end{enumerate}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol1}}
+%% \extol{0.001}
+%% \exclozetype{num|num|num|}
+%% \exname{EE1}
+%% \exsection{probabilidad}

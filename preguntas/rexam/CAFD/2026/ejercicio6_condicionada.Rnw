@@ -1,0 +1,71 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio: Probabilidad condicionada en gimnasio (4 preguntas)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+set.seed(NULL)
+
+# --- Generación aleatoria de parámetros ---
+total <- sample(80:150, 1)
+A_abs <- sample(30:(total-20), 1)         # fuerza
+B_abs <- sample(25:(total-10), 1)         # cardio
+AB_abs <- sample(10:min(A_abs, B_abs), 1) # ambas
+
+# aseguramos coherencia lógica
+while (A_abs + B_abs - AB_abs > total) {
+  AB_abs <- sample(10:min(A_abs, B_abs), 1)
+}
+
+solutions <- rep(list(""), 4)  # 4 preguntas
+
+# probabilidades marginales
+A <- A_abs/total
+B <- B_abs/total
+AB <- AB_abs/total
+
+# condicionadas
+P_A_dado_B <- AB / B
+P_B_dado_A <- AB / A
+
+# asignación de soluciones (sin redondear)
+solutions[1] = round(A,4)
+solutions[2] = round(AB,4)
+solutions[3] = round(P_A_dado_B,4)
+solutions[4] = round(P_B_dado_A,4)
+
+# solución para Moodle
+sol = paste(solutions, collapse="|")
+@
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Enunciado
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{question}
+
+En un gimnasio con \Sexpr{total} socios:
+\begin{itemize}
+  \item \Sexpr{A_abs} realizan entrenamiento de fuerza.
+  \item \Sexpr{B_abs} hacen entrenamiento cardiovascular.
+  \item \Sexpr{AB_abs} realizan ambos tipos de entrenamiento.
+\end{itemize}
+
+Calcula las siguientes probabilidades (Expresa los resultados con 2 decimales):
+
+\begin{itemize}
+  \item Probabilidad de que un socio haga fuerza: ~##ANSWER1##~
+  \item Probabilidad de que haga fuerza \textbf{y} cardio: ~##ANSWER2##~
+  \item Probabilidad de que haga fuerza sabiendo que hace cardio: ~##ANSWER3##~
+  \item Probabilidad de que haga cardio sabiendo que hace fuerza: ~##ANSWER4##~
+\end{itemize}
+
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{num|num|num|num|}
+%% \exname{EC6_4preguntas}
+%% \exsection{probabilidad condicionada}

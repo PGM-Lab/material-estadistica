@@ -1,0 +1,103 @@
+<<echo=FALSE, results=hide>>=
+# EJERCICIO 24 DE LA RELACION
+# A: ser adecuado para el puesto
+# B: recibir una recomendacion positiva
+
+# Datos enunciado--------.
+  p = seq(0.55, 0.8, 0.05)
+  ba = sample(p,1) # P(B'|A')
+  Ba = 1-ba
+  
+  p = seq(Ba+0.05, 0.85, 0.05)
+  BA = sample(p,1) # P(B|A)
+  
+  
+  p = seq(Ba+0.01, BA-0.01, 0.01)
+  B = sample(p,1)
+# --------------------.  
+
+   # BA = 0.75; ba = 0.65; B = 0.38
+   
+   BA-Ba
+   B-Ba
+solution = list()
+options = as.list(rep('',4))
+cloze_type = as.list(rep('num',4))
+
+# PREGUNTAS -----
+  ## 1) Probabilidad de que sea adecuado
+  ## P(A)
+  ## P(B) = P(B|A)*(A) + P(B|A')*P(A')
+  ##      = P(B|A)*(A) + (1-P(B'|A'))*(1-P(A))
+  ##      = P(B|A)*(A) + (1-P(B'|A')) - (1-P(B'|A'))*P(A)
+  ##
+  ## P(B) - (1-P(B'|A')) = P(B|A)*(A) - (1-P(B'|A'))*P(A)
+  ## P(B) - (1-P(B'|A')) = (P(B|A) - (1-P(B'|A')))*P(A)
+  ## P(A) = (P(B) - (1-P(B'|A')))/(P(B|A) - (1-P(B'|A')))
+  ## P(A) = (P(B) - P(B|A'))/(P(B|A) - P(B|A'))
+
+  A = (B-(1-ba))/(BA-(1-ba))
+
+  # BA*A + (1-ba)*(1-A) 
+  solution[[1]] = A
+  
+  ## 2) Probabilidad de que no sea adecuado y reciba recomendacion positiva
+  ## P(A' y B)
+  ## = P(B)-P(B y A) 
+  ## = P(B)-(P(B|A)*P(A))
+  
+  solution[[2]] = B-(BA*A)
+  
+  ## 3) Probabilidad de que sea adecuado o reciba recomendacion positiva
+  ## P(A o B)
+  ##  = P(A)+P(B)-P(A y B)
+  ##  = P(A)+P(B)-P(B|A)*P(A)
+  
+  solution[[3]] = A+B-BA*A
+  
+  ## 4) Si ha obtenido recomendacion positiva, probabilidad de que no sea adecuado
+  ## P(A'|B)
+  ## = P(A' y B)/P(B)
+  ## = P(B|A')P(A')/P(B)
+  # (1-ba)*(1-A)/B
+  solution[[4]] = (B-(BA*A))/B
+
+  
+
+    
+  
+  ## METAINFORMACION -----
+  options = unlist(options)
+  cloze_type = unlist(cloze_type)
+
+  sol = paste(unlist(solution), collapse = "|")
+  cloze_type = paste(cloze_type, collapse = '|')
+@
+\begin{question}
+Una empresa líder en la industria busca un candidato cualificado para un puesto de gestión. Una consultora de gestión de recursos humanos realiza una evaluación de cada candidato, la cual concluye en hacer una recomendación positiva o negativa del mismo. De evaluaciones anteriores, se sabe que de aquellos candidatos que son adecuados para el puesto, el $\Sexpr{BA*100}$\% recibe una recomendación positiva. Sin embargo, de aquellos candidatos que no son adecuados, el $\Sexpr{ba*100}$\% recibe una recomendación negativa. En general, solo el $\Sexpr{B*100}$\% de los solicitantes reciben una recomendación positiva. Si se escoge un candidato al azar, calcula, usando al menos 3 decimales:
+
+
+\begin{itemize}
+  \item La probabilidad de que sea adecuado para el puesto. ~##ANSWER1##~
+  \item La probabilidad de que no sea adecuado y reciba una recomendación positiva.  ~##ANSWER2##~
+  \item La probabilidad de que sea adecuado o reciba una recomendación positiva. ~##ANSWER3##~
+  \item Si ha obtenido una recomendación positiva, probabilidad de que no sea adecuado. ~##ANSWER4##~
+
+\end{itemize}
+ 
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exsolution{\Sexpr{sol}}
+%% \exname{Probabilidad}
+%% \exsection{Parte 2}
+%% \extol{0.01}
+%% \exextra[numwidth,logical]{6}
+

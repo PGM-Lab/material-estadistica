@@ -1,0 +1,54 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio: Lesiones deportivas (versión aleatoria)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+# --- Generación aleatoria de parámetros ---
+set.seed(NULL)
+
+A <- round(runif(1, 0.15, 0.35),2)  # lesión muscular
+B <- round(runif(1, 0.10, 0.25),2)  # lesión articular
+AB <- round(runif(1, 0.05, min(A, B) - 0.02),2)
+
+solutions <- rep(list(""), 2)
+
+# Cálculos
+P_union <- A + B - AB
+P_ninguna <- 1 - P_union
+
+## Preguntas
+solutions[1] = round(P_union,2)
+solutions[2] = round(P_ninguna,2)
+sol = paste(solutions, collapse = '|')
+@
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Enunciado
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{question}
+
+En un estudio sobre lesiones deportivas:
+\begin{itemize}
+  \item La probabilidad de sufrir una lesión muscular es \Sexpr{A}.
+  \item La probabilidad de sufrir una lesión articular es \Sexpr{B}.
+  \item La probabilidad de sufrir ambos tipos de lesión es \Sexpr{AB}.
+\end{itemize}
+
+Calcula las siguientes probabilidades (Expresa el resultado con 2 decimales):
+
+\begin{itemize}
+\item Que un deportista sufra \textbf{al menos un tipo de lesión}: ~##ANSWER1##~
+\item Que un deportista \textbf{no sufra ninguna lesión}: ~##ANSWER2##~
+\end{itemize}
+
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{num|num|}
+%% \exname{EC4}
+%% \exsection{probabilidad}

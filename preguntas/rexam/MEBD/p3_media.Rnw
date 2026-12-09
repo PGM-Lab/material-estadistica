@@ -1,0 +1,433 @@
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 7)
+RNGversion("4.6.1")
+@
+
+<<echo = FALSE, results = hide>>=
+options(prompt = " ", continue = " ")
+@
+
+<<funcion generadora, echo = FALSE, results= hide>>=
+
+  factor_bayes_exacto_mu = function(x, mu0, sigma, prior_mu, prior_sigma){
+    
+    # Estadísticos muestrales
+    x_bar = mean(x)
+    n = length(x)
+    
+    # Verosimilitud bajo H0
+    f_H0 = dnorm(x_bar, mean = mu0, sd = sigma/sqrt(n))
+    f_H0
+    
+    # Distribución a priori bajo H1 (rho1(p) = pi(theta)/pi_1, 
+    # con pi(theta) la densidad a priori del parámtero y 
+    # pi_1 = integral_Theta{pi(theta)}, 
+    # siendo Theta todo el espacio salvo un punto, luego pi_1 = 1)
+    
+    rho_1 = function(mu){
+      dnorm(mu, mean = prior_mu, sd = prior_sigma)
+    }
+    
+    
+    # Verosimilitud bajo H1
+    f_H1 = function(mu){
+      dnorm(x_bar, mean = mu, sd = sigma/sqrt(n))*rho_1(mu)
+    }
+    integrate(f_H1, -Inf, Inf)$value
+    # Factor Bayes
+    B = f_H0/integrate(f_H1, -Inf, Inf)$value
+    
+    B
+    
+    # problemas de inestabilidad numérica
+    # es preferible trabajar con los estadísticos suficientes
+    # g_H0 = prod(dnorm(x, mean = mu0, sd = sigma))
+    # g_H1 = Vectorize(function(mu){
+    #   prod(dnorm(x, mean = mu, sd = sigma))*rho_1(mu)
+    # })
+    # g_H0/integrate(g_H1, -Inf, Inf)$value
+    
+  }
+  
+  factor_bayes_aproximado_mu = function(x, mu0, sigma, prior_mu, prior_sigma, e = 10^-6){
+    
+    n = length(x)
+    tau = 1/sigma^2
+    
+    prior_tau = 1/prior_sigma^2
+    # Obtener distribucion a posteriori de mu
+    post_tau = prior_tau+n*tau
+    post_mu = (prior_tau*prior_mu + n*tau*mean(x))/post_tau
+    
+    post_sigma = 1/sqrt(post_tau)
+    # Probabilidades a posteriori sobre el parámetro
+    p_H0 = pnorm(mu0+e, post_mu, post_sigma)-pnorm(mu0-e, post_mu, post_sigma) # H0 cierta
+    p_H1 = 1-p_H0# H1 cierta
+    p_H0;p_H1
+    
+    # Probabilidades a priori sobre el parámetro
+    pi_H0 = pnorm(mu0+e, prior_mu, prior_sigma)- pnorm(mu0-e, prior_mu, prior_sigma) # H0 cierta
+    pi_H1 = 1-pi_H0
+    pi_H0;pi_H1
+    
+    B_aprox = (p_H0/p_H1)/(pi_H0/pi_H1)
+    B_aprox
+  }
+  
+  factor_bayes_aproximado_SD_mu = function(x, mu0, sigma, prior_mu, prior_sigma){
+    
+    n = length(x)
+    tau = 1/sigma^2
+    
+    prior_tau = 1/prior_sigma^2
+    # Obtener distribucion a posteriori de mu
+    post_tau = prior_tau+n*tau
+    post_mu = (prior_tau*prior_mu + n*tau*mean(x))/post_tau
+    
+    post_sigma = 1/sqrt(post_tau)
+    # Razón de Savage-Dickey exacta
+    post_at_mu0  = dnorm(mu0, mean = post_mu, sd = post_sigma)
+    prior_at_mu0 = dnorm(mu0, mean = prior_mu, sd = prior_sigma)
+    
+    post_at_mu0 / prior_at_mu0
+  }
+  
+  z.test = function(x, sigma, mu0 = 0, alternative = c("two.sided", "less", "greater")){
+    # Validar opción de alternativa
+    alternative = match.arg(alternative)
+    
+    # Estadísticos muestrales
+    x_bar = mean(x)
+    n = length(x)
+    
+    # Estadístico del test
+    z0 = (x_bar-mu0)/(sigma/sqrt(n))
+    
+    if(length(alternative)>1){
+      alternative = alternative[1]
+    }
+    if(alternative == 'two.sided'){
+      pval = 2*(1-pnorm(abs(z0)))
+    }else if(alternative == 'less'){
+      pval = pnorm(z0)
+    }else{
+      pval = 1-pnorm(z0)
+    }
+    
+    return(list(statistic = z0, p.value = pval))
+  }
+
+
+generador_mu = function(n, mu, sigma, mu0, prior_mu, prior_sigma){
+    
+    # Factor Bayes-----
+    igual = F
+    i = 0
+    while(igual == F){
+      i = i+1
+      seed = sample(1:1000, 1)
+      set.seed(seed)
+      
+      x = rnorm(n, mean = mu, sd = sigma)
+      ## Exacto
+      B = factor_bayes_exacto_mu(x, mu0 = mu0, sigma, 
+                                 prior_mu = prior_mu, prior_sigma = prior_sigma)
+      
+      ## Aproximado (pnorm)
+      B_aprox1 = factor_bayes_aproximado_mu(x, mu0 = mu0, sigma, 
+                                            prior_mu = prior_mu, prior_sigma = prior_sigma, e = 10^-6)
+      
+      ## Aproximado (dnorm)
+      B_aprox2 = factor_bayes_aproximado_SD_mu(x, mu0 = mu0, sigma, 
+                                               prior_mu = prior_mu, prior_sigma = prior_sigma)
+      
+      d = 4
+      if(round(B,d) == round(B_aprox1,d) && round(B,d) == round(B_aprox2,d)){
+       igual = T 
+      }
+    }
+    
+    # Contraste clasico ----
+    clasico = z.test(x, sigma = sigma, mu0 = mu0, alternative = "two.sided")
+    
+    # Método Lindley ----
+    a = 0.05 # nivel de significación
+    
+    # Obtener distribucion a posteriori de mu
+    tau = 1/sigma^2
+    
+    prior_tau = 1/prior_sigma^2
+    
+    post_tau = prior_tau+n*tau
+    post_mu = (prior_tau*prior_mu + n*tau*mean(x))/post_tau
+    
+    post_sigma = 1/sqrt(post_tau)
+    
+    IC = qnorm(c(a/2, 1-a/2), post_mu, post_sigma)
+    
+    
+    res = list(
+      x = x,
+      seed = seed,
+      pval = clasico$p.value,
+      B = B,
+      Lindley = IC,
+      i = i
+    )
+    return(res)
+    
+  }
+
+@
+
+
+<<generacion muestra, echo=FALSE, results=hide>>=
+### Distribución normal
+
+
+n = sample(c(75, 30, 50), 1)
+mu = sample(1:10, 1) # parámetro "desconocido"
+sigma = sample(c(3:8),1)
+mu0 = mu
+prior_mu = sample(0:10, 1)
+prior_sigma = sample(2:10, 1)
+
+
+resultados = generador_mu(n, mu, sigma, mu0, prior_mu, prior_sigma)
+
+@
+
+
+<<clasico, echo=FALSE, results=hide>>=
+###### PREGUNTA clasico pvalor ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("Realiza un contraste de hipótesis frecuentista y calcula el p-valor. Implementa para ello una función para contrastar la media de una población normal con varianza conocida (prueba $Z$). No es válida la prueba $t$.")
+  pquest = paste0(pquest, " $p-valor$ = ~##ANSWER",i, "##")
+  psol = resultados$pval
+  
+  # questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+  
+###### PREGUNTA clasico decision ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0(pquest, "\n\nA un nivel de significación del 5\\%, ¿qué decisión deberíamos tomar?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  conclusion = c('Rechazar $H_0$, puesto que $p-valor < 0.05$',
+                 'No rechazar $H_0$, puesto que $p-valor \\geq 0.05$',
+                 'Rechazar $H_0$, puesto que $p-valor \\geq 0.05$',
+                 'No rechazar $H_0$, puesto que $p-valor < 0.05$')
+
+  s = sample(1:4)
+  psol =  ifelse(resultados$pval>=0.05, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+  
+
+  
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+  
+  options[[length(solutions)]] = conclusion[s]
+  
+  cloze_type[[length(solutions)]] = 'schoice'
+@
+
+
+<<factor Bayes, echo=FALSE, results=hide>>=
+###### PREGUNTA Factor Bayes cálculo ######
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+pquest = paste0("Supongamos una distribución a priori sobre $\\mu \\sim N(\\mu_p, \\sigma_p)$, con $\\mu_p = ",prior_mu,"$ y $\\sigma_p = ",prior_sigma,"$. Contrasta las hipótesis mediante el factor Bayes. Puedes usar la función \\verb|integrate()|.")
+
+
+pquest = paste0(pquest, " $B = $ ~##ANSWER",i, "##")
+
+
+psol = resultados$B
+
+
+# questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+
+###### PREGUNTA factor Bayes decision ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0(pquest, "\n\n¿Qué decisión deberíamos tomar?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  conclusion = c('Rechazar $H_0$, puesto que $B < 1$',
+                 'No rechazar $H_0$, puesto que $B \\geq 1$',
+                 'Rechazar $H_0$, puesto que $B \\geq 1$',
+                 'No rechazar $H_0$, puesto que $B < 1$')
+
+  s = sample(1:4)
+  psol =  ifelse(resultados$B>=1, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+  
+
+  
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+  
+  options[[length(solutions)]] = conclusion[s]
+  
+  cloze_type[[length(solutions)]] = 'schoice'
+
+@
+
+
+
+<<Lindley, echo=FALSE, results=hide>>=
+
+###### PREGUNTA Lindey cálculo ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1):(ans_i+2)
+  
+  pquest = paste0("Contrasta las hipótesis usando el método de Lindley, suponiendo la misma distribución a priori que en el apartado anterior y construyendo un intervalo creíble al 95\\%.")
+  pquest = paste0(pquest, " $\\mu \\in $ [",paste0("~##ANSWER",i, "##", collapse = ", "), "]")
+  psol = list(resultados$Lindley)
+  
+  # questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+
+
+###### PREGUNTA Lindley decision ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0(pquest, "\n\n¿Qué decisión deberíamos tomar?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  conclusion = c('Rechazar $H_0$, puesto que $\\mu_0 \\not\\in IC$',
+                 'No rechazar $H_0$, puesto que $\\mu_0\\in IC$',
+                 'Rechazar $H_0$, puesto que $\\mu_0\\in IC$',
+                 'No rechazar $H_0$, puesto que $\\mu_0 \\not\\in IC$')
+
+  s = sample(1:4)
+  IC = resultados$Lindley
+  
+  psol =  ifelse(mu0 >= IC[1] & mu0 <= IC[2], paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+  
+
+  
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+  
+  options[[length(solutions)]] = conclusion[s]
+  
+  cloze_type[[length(solutions)]] = 'schoice'
+
+
+@
+
+
+<<echo=FALSE, results=hide>>=
+## METAINFORMACION ----
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+@
+
+
+
+\begin{question}
+
+Ejecuta las siguientes líneas en R antes de realizar los ejercicios:
+<<echo = TRUE, eval = FALSE, prompt = FALSE>>=
+# Establecer el generador de números aleatorios
+RNGversion("4.6.1")
+# Mostrar más decimales en la consola
+options(digits = 15)
+@
+
+%\verb|RNGversion("4.6.1")|. Responde a las preguntas usando al menos 3 decimales. Ejecuta \verb|options(digits = 15)| para mostrar más decimales en la consola.
+
+Genera una muestra de tamaño $n = \Sexpr{n}$ a partir de la distribución $N(\mu, \sigma)$, con $\mu = \Sexpr{mu}$, $\sigma = \Sexpr{sigma}$ y semilla $s = \Sexpr{resultados$seed}$. 
+
+Considera las siguientes hipótesis sobre el parámetro $\mu$ de la distribución normal:
+$$H_0: \mu = \Sexpr{mu0}$$
+$$H_1: \mu \neq \Sexpr{mu0}$$
+
+Suponiendo que la varianza poblacional es conocida, responde las siguientes preguntas usando al menos 3 decimales.
+\begin{enumerate}
+
+
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", questions)
+))
+@
+
+\end{enumerate}
+
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.001}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{P3}
+%% \exsection{CH_media}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

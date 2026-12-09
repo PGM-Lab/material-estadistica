@@ -1,0 +1,359 @@
+<<echo=FALSE, results=hide>>=
+## DATA GENERATION
+  scaleInterval = function(x, a, b){
+    ((x-min(x))/(max(x)-min(x))*(b-a))+a
+  }
+  
+@
+
+
+<<echo=FALSE, results=hide>>=
+create_table <- function(rs = -1) {
+  library(MASS)
+
+# tamaño de la muestra simulada
+  N = sample(120:200, 1)
+
+  
+  # obtener un coeficiente de regresion (r1: fuerte; r2: nulo; r3: debil)
+  
+  r1 = runif(1,0.85,0.98)
+  r3 = runif(1,0.4,0.6)
+  
+  r0 <-round(c(r1,  r3),3)*rs
+  r <- sample(r0,1)
+  
+
+
+  # Variables estandarizadas
+  S = matrix(c(1, r, r, 1), nrow=2)
+  df = as.data.frame(mvrnorm(n=N, mu=c(0,0), Sigma=S, empirical=TRUE))
+  colnames(df)[1:2] <- c("x", "y")
+  
+  
+  # Convertir a "variables originales"
+  
+  dat = df
+  
+  
+
+  # media de x y de y
+  mx <- runif(1, 10,20)
+  my <- runif(1, 10,50)
+  
+  # sd de x y de y
+  sx <- runif(1, 0.5, 0.8)*mx
+  sy <- runif(1, 0.1, 0.5)*my
+  
+  dat$x = dat$x*sx+mx
+  dat$y = dat$y*sy+my
+   
+
+  
+  dat$x = round(scaleInterval(dat$x, max(min(dat$x),0.5), max(dat$x)),2)
+  dat$y = round(scaleInterval(dat$y, max(min(dat$y),0), max(dat$y)),2)
+  return(dat)
+}
+
+@
+
+
+<<echo=FALSE, results=hide>>=
+  rs = -1
+
+  dat <- create_table(rs)
+
+  summary(dat)
+
+
+
+  X = 'Tiempo'
+  Y = 'Espacio'
+  Xlong = "el tiempo que pasa sin reiniciar el servidor (días)"
+  Ylong = "el espacio libre en memoria principal (GBytes)"
+  unix = "días"
+  uniy = "GB"
+  
+  ypred_dep = '¿cuánta espacio habrá disponible'
+  ypred_ind = 'su experiencia como programador es de'
+
+  colnames(dat) = c(X, Y)
+  write.table(dat, 'regresion_eval.xls', row.names = F)
+
+  n = nrow(dat)
+@
+
+
+
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 9)
+
+@
+
+
+
+<<echo=FALSE, results=hide>>=
+# MODELOS REGRESION ------
+
+vdep = sample(1:2, 1)
+vind = setdiff(1:2, vdep)
+ndep = colnames(dat)[vdep]
+nind = colnames(dat)[-vdep]
+
+
+mres = lm(dat[,vdep]~dat[,vind])
+
+sol1 = unname(mres$coefficients)
+
+
+
+
+questions[[1]] = paste0("Para explicar la variable \\\\textit{",ndep, "} en función de la variable \\\\textit{", nind , "}, ajusta un modelo de regresión lineal. Devuelve los coeficientes del modelo ajustado.")
+solutions[[1]] = sol1 # coeficientes a y b
+tb1 = matrix(sol1, ncol = 1, dimnames = list(c('a: ','b: '), c('')))
+tb1[,1] = paste0( '##ANSWER',1:2,'##')
+
+
+# PREDICCION ----
+  cond_con = sort(sample(20:80,1)) # cuantiles para la variable continua que condiciona
+  X0 = unname(round(quantile(dat[,vind], probs = cond_con/100),0))
+
+questions[[2]] = paste0("Utilizando el modelo ajustado, ", 
+                        c(#paste0("¿cuánto tiempo se estima que pasa una persona en aplicaciones de IA si ", ypred_ind," ", X0, " ",uniy,"?"),
+                          #paste0(ypred_dep," que se pasa ", X0, " horas/día en aplicaciones de IA?")
+                          paste0("¿cuántos días (con decimales) habrán pasado si el espacio disponible es de ",X0," ",uniy,"?"),
+                          paste0("¿cuánto espacio habrá disponible tras ",X0," días sin reiniciar el servidor?")
+                          )[vdep]
+                        )
+
+
+a = mres$coefficients[1]
+b = mres$coefficients[2]
+
+
+pred = a+b*X0
+
+solutions[[2]] = unname(pred) # ANSWER 3
+
+# FIABILIDAD ----
+
+
+
+
+qr2 = sample(1:2, 1)
+r2 = summary(mres)$r.squared
+ 
+if(qr2 == 1){
+  questions[[3]] = paste0("¿Qué porcentaje de la variabilidad de la variable ", c(paste0("\\\\textit{",X,"}"), paste0("\\\\textit{",Y,"}"))[vdep], 
+                        " queda explicado por el modelo de regresión lineal ajustado?")
+
+  solutions[[3]] = r2*100
+}else{
+  questions[[3]] = paste0("¿Cuál es el coeficiente de determinación del modelo ajustado?")
+  solutions[[3]] = r2
+}
+# ANSWER 4
+
+
+
+# CAMBIO ORIGEN/ESCALA ----
+q1 = sample(3:8, 1)
+q2 = sample(5:15, 1)
+k = 1 #sample(1:2, 1) #aumentar o disminuir
+#j = sample(1:2, 1) #dependiente o independiente
+
+questions[[4]] = paste0("Supón que se ha detectado un error, de manera que para cada registro la variable Tiempo se debe aumentar en un ", q1, "\\\\% y la variable ", Y, " se debe ", c("aumentar", "disminuir")[k], " en ", q2," ", uniy, ". Ajusta un nuevo modelo de regresión para explicar la variable \\\\textit{",ndep, "}, utilizando los datos corregidos, y devuelve los coeficientes de dicho modelo.")
+
+x_ = dat[,1]*(100+q1)/100
+y_ = dat[,2]+q2*c(1,-1)[k]
+
+if(vdep == 1){
+  mres3 = lm(x_~y_)
+}else{
+  mres3 = lm(y_~x_)
+}
+
+sol1 = unname(mres3$coefficients)
+
+
+
+solutions[[4]] = sol1 # coeficientes a y b
+tb3 = matrix(sol1, ncol = 1, dimnames = list(c('a: ','b: '), c('')))
+tb3[,1] = paste0( '##ANSWER',5:6,'##')
+
+
+
+# FIABILIDAD CON EL CAMBIO
+
+r2_ = summary(mres3)$r.squared
+
+if(qr2 == 2){
+  questions[[5]] = paste0("En el nuevo modelo  reajustado, ¿qué porcentaje de la variabilidad de la variable ", c(paste0("\\\\textit{",X,"}"), paste0("\\\\textit{",Y,"}"))[vdep], 
+                        " queda explicado por el modelo de regresión lineal ajustado?")
+
+  solutions[[5]] = r2_*100
+}else{
+  questions[[5]] = paste0("En el nuevo modelo  reajustado, ¿cuál es el coeficiente de determinación del modelo ajustado?")
+  solutions[[5]] = r2_
+}
+# ANSWER 7
+
+
+
+@
+
+<<>>=
+sxy = function(x,y){
+  # sum(x*y)/(length(x))-mean(x)*mean(y)
+  sum((x-mean(x))*(y-mean(y)))/(length(x))
+}
+sol1 = sxy(dat[,1], dat[,2])
+
+
+
+  questions[[6]] <- paste0("Implementa una función para el cálculo de la covarianza, utilizando la expresión vista en clase de teoría. Utiliza dicha función para calcular la covarianza de las variables ",X," y ", Y, ".")
+  
+  solutions[[6]] = sol1
+  
+  
+  questions[[7]] <- paste0("En base al valor obtenido de la covarianza, ¿cuáles de las siguientes afirmaciones son correctas?")
+  
+  cloze_type[[7]] = 'mchoice'
+  
+  if(sol1 >1){
+    
+    opF = c("La covarianza obtenida indica que la relación entre las variables es inversa.",
+            "Una covarianza mayor que 1 indica que hay una relación perfecta entre las variables.",
+            "El valor obtenido de covarianza indica que existe un elevado grado de asociación lineal entre las variables."
+            )
+    
+    opV = c("Existe asociación lineal directa entre las variables.",
+            "No podemos decir si la asociación lineal entre las variables es fuerte, moderada o débil.",
+            "Cuando una variable aumenta, la otra tiende a aumentar también, y viceversa.",
+            paste0("La covarianza está medida en ", unix, " * ", uniy, "."))
+    
+  }else if(sol1 < -1){
+    
+        opF = c("La covarianza obtenida indica que la relación entre las variables es directa.",
+            "Una covarianza menor que -1 indica que hay una relación inversa perfecta entre las variables.",
+            "La covarianza está medida en unidades de X por unidades de Y al cuadrado.",
+            "El valor obtenido de covarianza indica que las variables son independientes."
+            )
+        
+        opV = c("Existe asociación lineal entre las variables, pero no podemos decir si esta es fuerte, moderada o débil.",
+                "Podemos afirmar que las variables no son independientes.",
+                "Cuando una variable aumenta, la otra tiende a disminuir, y viceversa.",
+                paste0("La covarianza está medida en ", unix, " * ", uniy, "."))
+        
+  }else{
+    
+    opF = c("La covarianza obtenida indica que la relación entre las variables es fuerte.",
+            "La covarianza es siempre un número entre -1 y 1.",
+            "El valor obtenido de covarianza indica que las variables son independientes."
+            )
+    
+    opV = c("Una covarianza pequeña en valor absoluto no implica necesariamente independencia entre las variables.",
+            paste0("La covarianza está medida en ", unix, " por ", uniy, "."),
+            "No podemos afirmar que las variables sean independientes."
+            )
+    
+  }
+  sV = sample(1:3,1)
+  # op = c(opV[sample(1:3, sV)], opF[sample(1:3, 4-sV)])
+  op = c(sample(opV, sV), sample(opF, 4-sV))
+  sol = rep(0, 4)
+  
+  sol[1:sV] = 1
+  s = sample(1:4)
+  op = op[s]
+  sol = sol[s]
+  
+  options[[7]] = op
+  solutions[[7]] = paste(sol, collapse = '')
+@
+
+
+
+
+<<echo=FALSE, results=hide>>=
+# METAINFORMACION ----
+
+
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+Ylong
+@
+
+\begin{question}
+
+
+Un analista de sistemas se encarga de monitorizar los recursos disponibles en un servidor,  y quiere saber si hay alguna relación entre el tiempo que pasa sin reiniciar el servidor (días) y \Sexpr{Ylong}. Para ello, durante meses ha recopilado datos, cuyos resultados aparecen en el archivo \textbf{\url{regresion_eval.xls}}.
+
+
+
+
+Contesta a las siguientes preguntas usando \textbf{al menos 2 decimales} para las preguntas de respuesta numérica. Expresa el resultado en porcentaje SOLO si se pide explícitamente.
+
+
+\begin{enumerate}
+\item \Sexpr{questions[[6]]}  ~##ANSWER8##~
+\item \Sexpr{questions[[7]]}  ~##ANSWER9##~
+\item \Sexpr{questions[[1]]} 
+<<echo=FALSE, results = tex>>= 
+
+print(xtable(tb1,align = c('l','l')), sanitize.text.function = function(x){x},include.rownames = T, include.colnames = F)
+@
+\item \Sexpr{questions[[2]]} ~##ANSWER3##~
+\item \Sexpr{questions[[3]]} ~##ANSWER4##~
+\item \Sexpr{questions[[4]]} 
+<<echo=FALSE, results = tex>>= 
+
+print(xtable(tb3,align = c('l','l')), sanitize.text.function = function(x){x},include.rownames = T, include.colnames = F)
+@
+\item \Sexpr{questions[[5]]} ~##ANSWER7##~
+\end{enumerate}
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+
+\end{question}
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{EC3}
+%% \exsection{Regresion - R}
+%% \exextra[numwidth,logical]{TRUE}

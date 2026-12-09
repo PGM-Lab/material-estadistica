@@ -1,0 +1,38 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio 2: Distribución de Poisson en fútbol (goles)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+set.seed(NULL)
+lambda2 <- round(runif(1, 1, 3), 2)  # media de goles por partido
+k2 <- sample(0:6, 1)
+kac2 <- sample(1:5, 1)
+
+P_exacta2 <- dpois(k2, lambda = lambda2)
+P_al_menos_k2 <- 1 - ppois(kac2 - 1, lambda = lambda2)
+esperanza2 <- lambda2
+
+sol2_1 <- formatC(round(P_exacta2, 4), format = 'f', digits = 4)
+sol2_2 <- formatC(round(P_al_menos_k2, 4), format = 'f', digits = 4)
+sol2_3 <- formatC(round(esperanza2, 2), format = 'f', digits = 2)
+sol2 <- paste(sol2_1, sol2_2, sol2_3, sep = '|')
+@
+
+\begin{question}
+Un equipo de fútbol marca en promedio \Sexpr{lambda2} goles por partido. Asumiendo que el número de goles sigue una distribución de Poisson, calcula:
+
+\begin{enumerate}
+  \item La probabilidad de que anote exactamente \Sexpr{k2} goles en un partido. ~##ANSWER1##~
+  \item La probabilidad de que anote al menos \Sexpr{kac2} goles. ~##ANSWER2##~
+  \item ¿Cuál es el número esperado de goles por partido? ~##ANSWER3##~
+\end{enumerate}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol2}}
+%% \extol{0.001}
+%% \exclozetype{num|num|num|}
+%% \exname{EP2}
+%% \exsection{probabilidad}

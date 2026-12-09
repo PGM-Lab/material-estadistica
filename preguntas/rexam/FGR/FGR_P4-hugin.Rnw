@@ -1,0 +1,476 @@
+\documentclass[11pt]{article}
+
+\begin{document}
+
+% Descripción de la actividad
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- list()
+
+no_code <- list()
+
+
+library(bnlearn)
+library(gRain)
+
+
+
+### Parámetros globales
+
+num_ataques = sample(c(50,10,150,200,250,300),1)
+
+t_act = sample(c(3,6,9,12),1) 
+
+no_bloq_den = sample(c(4,5,8),1)
+
+req_porcentaje = sample(c(85,90,95),1)
+
+# Vector de probabilidades p[1] .. p[22] según el diagrama de índices
+p <- numeric(22)
+
+# C: c (p1), !c (p2)
+p[1] <- 1 - t_act / 60
+p[2] <- 1 - p[1]
+
+# A1: a (p3), !a (p4)
+p[3] <- num_ataques / 1000
+p[4] <- 1 - p[3]
+
+# A2 | C, A1:
+#   C = c,  A1 = a  -> a (p5),  !a (p6)
+#   C = c,  A1 = !a -> a (p7),  !a (p8)
+#   C = !c, A1 = a  -> a (p9),  !a (p10)
+#   C = !c, A1 = !a -> a (p11), !a (p12)
+p[5:12] <- c(
+  1/no_bloq_den, 1 - 1/no_bloq_den,
+  0.00, 1.00,
+  1.00, 0.00,
+  0.00, 1.00
+)
+
+# F | R, A2:
+#   R = r,  A2 = a  -> f (p13), !f (p14)
+#   R = r,  A2 = !a -> f (p15), !f (p16)
+#   R = !r, A2 = a  -> f (p17), !f (p18)
+#   R = !r, A2 = !a -> f (p19), !f (p20)
+p[13:20] <- c(
+  0.25, 0.75,
+  0.00, 1.00,
+  0.50, 0.50,
+  0.00, 1.00
+)
+
+# R: r (p21), !r (p22)
+p[21] <- req_porcentaje / 100
+p[22] <- 1 - p[21]
+
+# Estructura y estados
+dag <- model2network("[A1][C][R][A2|A1:C][F|A2:R]")
+
+states_A1 <- c("a", "!a")
+states_C  <- c("c", "!c")
+states_A2 <- c("a", "!a")
+states_R  <- c("r", "!r")
+states_F  <- c("f", "!f")
+
+# CPTs indexadas desde 'p'
+cpt_C  <- matrix(p[1:2], ncol = 2, dimnames = list(NULL, states_C))
+cpt_A1 <- matrix(p[3:4], ncol = 2, dimnames = list(NULL, states_A1))
+cpt_R  <- matrix(p[21:22], ncol = 2, dimnames = list(NULL, states_R))
+
+# En 'dag', los padres de A2 son (A1, C), por lo que el orden de columnas es:
+# (A1=a, C=c)=p[5:6], (A1=!a, C=c)=p[7:8], (A1=a, C=!c)=p[9:10], (A1=!a, C=!c)=p[11:12]
+cpt_A2 <- c(p[5:6], p[7:8], p[9:10], p[11:12])
+dim(cpt_A2) <- c(2, 2, 2)
+dimnames(cpt_A2) <- list(A2 = states_A2, A1 = states_A1, C = states_C)
+
+# En 'dag', los padres de F son (A2, R), por lo que el orden de columnas es:
+# (A2=a, R=r)=p[13:14], (A2=!a, R=r)=p[15:16], (A2=a, R=!r)=p[17:18], (A2=!a, R=!r)=p[19:20]
+cpt_F <- c(p[13:14], p[15:16], p[17:18], p[19:20])
+dim(cpt_F) <- c(2, 2, 2)
+dimnames(cpt_F) <- list(F = states_F, A2 = states_A2, R = states_R)
+
+# Red bayesiana ajustada
+bn = custom.fit(
+  dag,
+  dist = list(
+    C  = cpt_C,
+    A1 = cpt_A1,
+    R  = cpt_R,
+    A2 = cpt_A2,
+    F  = cpt_F
+  )
+)
+
+
+
+# Convertir el objeto 'bn' de bnlearn a 'grain' y compilar el junction tree
+gr <- compile(as.grain(bn))
+
+
+library(gRain)
+
+query_bn <- function(gr, query_str) {
+  # Limpiar espacios
+  q <- gsub("\\s+", "", query_str)
+  
+  # Extraer el contenido dentro de P(...)
+  inner <- sub("^P\\((.*)\\)$", "\\1", q)
+  if (identical(inner, q)) {
+    stop("Formato inválido. Usa 'P(X=x)' o 'P(X=x|Y=y)'.")
+  }
+  
+  # Separar objetivo (X=x) y evidencia opcional (Y=y)
+  parts <- strsplit(inner, "\\|")[[1]]
+  if (length(parts) > 2) {
+    stop("Formato inválido. Solo se permite un '|' separando objetivo y evidencia.")
+  }
+  
+  # Parsear variable objetivo X=x
+  target_parts <- strsplit(parts[1], "=")[[1]]
+  if (length(target_parts) != 2) {
+    stop("Objetivo inválido. Debe tener la forma 'X=x'.")
+  }
+  target_node  <- target_parts[1]
+  target_state <- target_parts[2]
+  
+  # Aplicar evidencia si existe
+  gr_query <- gr
+  if (length(parts) == 2 && nzchar(parts[2])) {
+    ev_items <- strsplit(parts[2], ",")[[1]]
+    ev_nodes  <- character(length(ev_items))
+    ev_states <- character(length(ev_items))
+    
+    for (i in seq_along(ev_items)) {
+      kv <- strsplit(ev_items[i], "=")[[1]]
+      if (length(kv) != 2) {
+        stop(paste0("Evidencia inválida: '", ev_items[i], "'. Debe tener la forma 'Y=y'."))
+      }
+      ev_nodes[i]  <- kv[1]
+      ev_states[i] <- kv[2]
+    }
+    
+    gr_query <- setEvidence(gr, nodes = ev_nodes, states = ev_states)
+  }
+  
+  # Calcular distribución marginal/condicional y extraer el estado solicitado
+  probs <- querygrain(gr_query, nodes = target_node, type = "marginal")[[target_node]]
+  
+  if (!target_state %in% names(probs)) {
+    stop(paste0("El estado '", target_state, "' no existe para el nodo '", target_node, "'."))
+  }
+  
+  return(unname(probs[target_state]))
+}
+
+
+
+
+
+idx <- sample(1:length(p))
+
+@
+
+
+<<echo=FALSE, results=hide>>=
+
+
+
+<<echo=FALSE, results=hide>>=
+
+###### PREGUNTA probabilidad de la tabla  ######
+sub_i = length(questions) + 1
+pquest = paste0("p",idx[sub_i],": ##ANSWER", sub_i, "##")
+
+# Resultado numérico correcto
+sol_num = p[idx[sub_i]]
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = "" # Sin opciones para 'num'
+cloze_type[[length(solutions)]] = 'num'
+
+no_code = append(no_code, sub_i)
+
+###### PREGUNTA probabilidad de la tabla  ######
+sub_i = length(questions) + 1
+pquest = paste0("p",idx[sub_i],": ##ANSWER", sub_i, "##")
+
+# Resultado numérico correcto
+sol_num = p[idx[sub_i]]
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = "" # Sin opciones para 'num'
+cloze_type[[length(solutions)]] = 'num'
+
+no_code = append(no_code, sub_i)
+
+
+###### PREGUNTA probabilidad de la tabla  ######
+sub_i = length(questions) + 1
+pquest = paste0("p",idx[sub_i],": ##ANSWER", sub_i, "##")
+
+# Resultado numérico correcto
+sol_num = p[idx[sub_i]]
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = "" # Sin opciones para 'num'
+cloze_type[[length(solutions)]] = 'num'
+
+no_code = append(no_code, sub_i)
+
+
+###### PREGUNTA probabilidad de la tabla  ######
+sub_i = length(questions) + 1
+pquest = paste0("p",idx[sub_i],": ##ANSWER", sub_i, "##")
+
+# Resultado numérico correcto
+sol_num = p[idx[sub_i]]
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = "" # Sin opciones para 'num'
+cloze_type[[length(solutions)]] = 'num'
+
+no_code = append(no_code, sub_i)
+
+
+###### PREGUNTA probabilidad de la tabla  ######
+sub_i = length(questions) + 1
+pquest = paste0("p",idx[sub_i],": ##ANSWER", sub_i, "##")
+
+# Resultado numérico correcto
+sol_num = p[idx[sub_i]]
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = "" # Sin opciones para 'num'
+cloze_type[[length(solutions)]] = 'num'
+
+no_code = append(no_code, sub_i)
+
+
+###### PREGUNTA probabilidad de la tabla  ######
+sub_i = length(questions) + 1
+pquest = paste0("p",idx[sub_i],": ##ANSWER", sub_i, "##")
+
+# Resultado numérico correcto
+sol_num = p[idx[sub_i]]
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = "" # Sin opciones para 'num'
+cloze_type[[length(solutions)]] = 'num'
+
+no_code = append(no_code, sub_i)
+
+
+###### PREGUNTA probabilidad de la tabla  ######
+sub_i = length(questions) + 1
+pquest = paste0("p",idx[sub_i],": ##ANSWER", sub_i, "##")
+
+# Resultado numérico correcto
+sol_num = p[idx[sub_i]]
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = "" # Sin opciones para 'num'
+cloze_type[[length(solutions)]] = 'num'
+
+no_code = append(no_code, sub_i)
+
+###### PREGUNTA probabilidad de la tabla  ######
+sub_i = length(questions) + 1
+pquest = paste0("p",idx[sub_i],": ##ANSWER", sub_i, "##")
+
+# Resultado numérico correcto
+sol_num = p[idx[sub_i]]
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = "" # Sin opciones para 'num'
+cloze_type[[length(solutions)]] = 'num'
+
+no_code = append(no_code, sub_i)
+
+####
+#query_bn(gr, "P(F = !f | C = c)")
+
+
+
+###### PREGUNTA probabilidad marginal  ######
+sub_i = length(questions) + 1
+
+
+if(runif(1) < 0.5){
+    s = "Probabilidad de que se produzca un fallo grave"
+    sol_num = query_bn(gr, "P(F = f)")
+}else{
+    s = "Probabilidad de que no se produzca un fallo grave"
+    sol_num = query_bn(gr, "P(F = !f)")
+}
+
+
+pquest = paste0(s,": ##ANSWER", sub_i, "##")
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = "" # Sin opciones para 'num'
+cloze_type[[length(solutions)]] = 'num'
+
+no_code = append(no_code, sub_i)
+
+
+###### PREGUNTA probabilidad marginal  ######
+sub_i = length(questions) + 1
+
+
+
+
+
+idx <- sample(1:3, 1)
+
+
+if (idx == 1) {
+    s = "Probabilidad de que el cortafuegos no esté activo sabiendo que se ha producido un fallo grave"
+    sol_num = query_bn(gr, "P(C = !c  | F  = f)")
+  
+} else if (idx == 2) {
+    s = "Probabilidad de que el cortafuegos esté activo sabiendo que se ha producido un fallo grave"
+    sol_num = query_bn(gr, "P(C = c  | F  = f)")
+} else if (idx == 3) {
+    s = "Probabilidad de que no ha habido un ataque (antes del cortafuegos) sabiendo que no se ha producido un fallo grave"
+    sol_num = query_bn(gr, "P(A1 = !a  | F  = !f)")
+}
+
+
+pquest = paste0(s,": ##ANSWER", sub_i, "##")
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = "" # Sin opciones para 'num'
+cloze_type[[length(solutions)]] = 'num'
+
+no_code = append(no_code, sub_i)
+
+
+
+
+
+
+
+
+@
+
+
+
+<<echo=FALSE, results=hide>>=
+
+
+## Preparar metainformación Cloze ----
+sol_string = paste(
+  sapply(seq_along(solutions), function(k) {
+    if(cloze_type[[k]] == "schoice") {
+      paste(solutions[[k]], collapse = "")
+    } else {
+      as.character(solutions[[k]])
+    }
+  }),
+  collapse = "|"
+)
+
+cloze_string = paste(unlist(cloze_type), collapse = "|")
+
+all_options = unlist(options)
+all_options = all_options[all_options != ""]
+@
+
+
+
+
+
+
+
+
+
+\begin{question}
+
+
+
+Considera el siguiente escenario:
+
+\textit{Un servidor web recibe cada hora una media  de 1000 peticiones HTTP, de las cuales se estima que \Sexpr{num_ataques} son ataques. Se estima que el 50\% de los ataques pueden suponer un fallo grave para la integridad del sistema.  Se instala un cortafuegos que, según especificaciones del fabricante, no conseguirá bloquear 1 de cada \Sexpr{no_bloq_den} ataques. Además, dicho cortafuegos se actualizará una vez cada hora, lo cual tardará \Sexpr{t_act} minutos y durante este tiempo no estará activo. Por otro lado, se instalará un sistema de recuperación que estará en funcionamiento el \Sexpr{req_porcentaje}\% del tiempo y que evitará la mitad de los fallos graves.}\\[5pt] 
+
+<<echo=FALSE, results=hide>>=
+include_supplement("bnet.png")
+@
+
+Utilizando la herramienta \textbf{Hugin}, modela el anterior escenario escenario como una red bayesiana con la siguiente estructura.\\[5pt]
+
+\begin{center}
+\includegraphics[width=0.8\textwidth]{bnet.png}
+\end{center}\\[5pt]
+
+Variables:
+
+\begin{itemize}
+\item A1: la petición que llega es un ataque (antes del cortafuegos).
+\item A2: hay ataque tras el cortafuegos.
+\item C: cortafuegos activo.
+\item F: fallo grave.
+\item R: sistema de recuperación activo.
+\end{itemize}
+
+\textit{Sobre la notación: una variable X discreta puede tomar los valores x (verdadero) y !x (falso).}\\[15pt]
+
+
+
+
+
+
+Indica el valor de las siguientes probabilidades. Para algunas será necesario hacer inferencia en Hugin:
+
+
+\begin{enumerate}
+
+
+
+<<echo = FALSE, results=tex>>=
+
+
+
+
+for(k in no_code){
+cat(paste0("\\item ", questions[[k]], "\n"))
+  }
+@
+
+
+
+\end{enumerate}
+<<echo=FALSE, results=tex>>=
+if(length(all_options) > 0){
+  answerlist(all_options, markup = "latex")
+}
+@
+\\[5pt]
+
+\textbf{Importante:} debes realizar una captura de pantalla del programa Hugin donde se calcula la última probabilidad y subirla en la siguiente pregunta. En caso de no hacerlo, se puntuará con 0 todo el ejercicio.
+
+\end{question}
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol_string}}
+%% \exclozetype{\Sexpr{cloze_string}}
+%% \extol{0.01}
+%% \exname{hugin}
+%% \exsection{P4/hugin}
+
+\end{document}

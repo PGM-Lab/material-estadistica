@@ -1,0 +1,50 @@
+<<echo=FALSE, results=hide>>=
+library(dplyr)
+
+##### 
+n     <- sample(30:100, 1)        # Tamaño de muestra
+mu    <- runif(1, 150, 200)       # Media poblacional teórica
+sigma <- runif(1, 5, 15)          # Desviación estándar poblacional teórica
+alpha <- sample(c(0.01, 0.05, 0.10), 1) 
+porcentaje <- (1 - alpha) * 100
+
+##### 
+# Creamos valores individuales basados en una distribución normal
+frecuencias <- rnorm(n, mean = mu, sd = sigma)
+datos <- data.frame(ID = 1:n, FC_Max = round(frecuencias, 2))
+
+# SPSS
+haven::write_sav(datos, "corredores.sav")
+
+##### 
+xbar_real <- mean(datos$FC_Max)
+s_real    <- sd(datos$FC_Max)
+df        <- n - 1
+t_crit    <- qt(1 - alpha/2, df)
+se        <- s_real / sqrt(n)
+
+lower <- round(xbar_real - t_crit * se, 2)
+upper <- round(xbar_real + t_crit * se, 2)
+
+solutions <- c(lower, upper)
+sol <- paste(solutions, collapse = '|')
+@
+
+\begin{question}
+Se ha realizado un estudio sobre la frecuencia cardíaca máxima en corredores amateurs, guardando los datos en el archivo  \url{corredores.sav}. Suponiendo que los datos siguen una distribución normal, calcula el intervalo de confianza del \Sexpr{porcentaje}\% para la media de la frecuencia cardíaca. ¿Cuáles son los límites obtenidos?
+
+\begin{tabular}{|c|c|}
+  \hline
+  Límite inferior & ~##ANSWER1##~ \\
+  Límite superior & ~##ANSWER2##~ \\
+  \hline
+\end{tabular}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.02}
+%% \exclozetype{num|num}
+%% \exname{IC_corredores_SPSS}
+

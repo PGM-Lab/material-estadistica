@@ -1,0 +1,116 @@
+<<echo=FALSE, results=hide>>=
+library(dplyr)
+library(ggplot2)
+library(haven)
+library(gridExtra)
+
+##### 1. PARÁMETROS ALEATORIOS
+n <- sample(150:200, 1)
+alpha <- 0.05
+# Porcentaje aleatorio para la pregunta 1 (ej: +85 años)
+# Lo calcularemos dinámicamente según los datos generados
+
+##### 2. GENERACIÓN DE DATOS
+# Modalidad y Edad
+Modalidad <- sample(c("Caminatas_Grupales", "Actividad_Individual"), n, replace = TRUE, prob = c(0.55, 0.45))
+Rango_Edad <- sample(c("65-74", "75-84", "+85"), n, replace = TRUE, prob = c(0.4, 0.35, 0.25))
+
+# Pasos Diarios (Más en grupales por motivación)
+Pasos_Diarios <- ifelse(Modalidad == "Caminatas_Grupales", 
+                        rnorm(n, 8500, 1500), 
+                        rnorm(n, 6000, 2000))
+Pasos_Diarios <- round(pmax(Pasos_Diarios, 1500), 0)
+
+# Presión Arterial (Efecto de los pasos y la modalidad)
+PAS_Inicial <- round(rnorm(n, 145, 10), 1)
+# La reducción depende de los pasos y si es grupal (adherencia)
+reduccion <- (Pasos_Diarios / 1000) * 1.5 + ifelse(Modalidad == "Caminatas_Grupales", 5, 2)
+PAS_Final <- round(PAS_Inicial - reduccion + rnorm(n, 0, 3), 1)
+
+# Calidad de Vida (0-100)
+Calidad_Vida <- round(rnorm(n, 65, 12) + ifelse(Modalidad == "Caminatas_Grupales", 10, 0), 1)
+Calidad_Vida <- pmin(pmax(Calidad_Vida, 0), 100)
+
+# Riesgo de Caída (Asociado a edad y modalidad)
+prob_riesgo <- ifelse(Rango_Edad == "+85", 0.7, ifelse(Rango_Edad == "75-84", 0.4, 0.2))
+Riesgo_Caida <- sapply(prob_riesgo, function(p) sample(c("Si", "No"), 1, prob = c(p, 1-p)))
+
+datos <- data.frame(ID=1:n, Modalidad, Rango_Edad, Pasos_Diarios, PAS_Inicial, PAS_Final, Calidad_Vida, Riesgo_Caida)
+
+haven::write_sav(datos, "salud_comunitaria.sav")
+
+##### 3. CÁLCULO DE SOLUCIONES
+sol <- character(15)
+
+# BLOQUE 1
+sol[1] <- as.character(round((sum(datos$Rango_Edad == "+85") / n) * 100, 2)) # % +85
+sol[2] <- as.character(round(mean(datos$Calidad_Vida), 3)) # Media Calidad
+cv_pasos <- sd(datos$Pasos_Diarios) / mean(datos$Pasos_Diarios)
+sol[3] <- if(cv_pasos < 0.3) "Si" else "No" # Representatividad
+sol[4] <- names(which.max(table(datos$Modalidad))) # Moda
+
+# BLOQUE 2 (Interpretación visual - lógica de diseño)
+sol[5] <- "Inversa" # Relación Pasos-Presión
+sol[6] <- "Caminatas_Grupales" # Mediana más baja en PAS_Final
+sol[7] <- "+85" # Tramo con más riesgo proporcional
+
+# BLOQUE 3
+# t-test Independientes (Calidad de Vida según Modalidad)
+t_ind <- t.test(Calidad_Vida ~ Modalidad, data = datos, var.equal = TRUE)
+sol[8] <- as.character(round(t_ind$statistic, 3))
+sol[9] <- as.character(round(t_ind$p.value, 4))
+sol[10] <- if(t_ind$p.value < alpha) "Si" else "No"
+
+# t-test Emparejadas (PAS Inicial vs Final)
+t_pair <- t.test(datos$PAS_Final, datos$PAS_Inicial, paired = TRUE)
+sol[11] <- as.character(round(t_pair$statistic, 3))
+sol[12] <- as.character(round(t_pair$p.value, 4))
+
+# Chi-cuadrado (Modalidad vs Riesgo)
+chi <- chisq.test(table(datos$Modalidad, datos$Riesgo_Caida))
+sol[13] <- as.character(round(chi$statistic, 3))
+sol[14] <- as.character(round(chi$p.value, 4))
+sol[15] <- if(chi$p.value < alpha) "Si" else "No"
+
+final_sol <- paste(sol, collapse = '|')
+@
+
+\begin{question}
+El centro de salud ha evaluado el programa "Caminamos Juntos". Use el archivo \textit{salud\_comunitaria.sav} para responder.
+
+\textbf{BLOQUE 1: Descriptiva Unidimensional}
+\begin{enumerate}
+    \item ¿Qué porcentaje de participantes tiene más de 85 años?: ##ANSWER1## \%
+    \item Calcule la media de la Calidad de Vida de la muestra: ##ANSWER2##
+    \item Según el Coeficiente de Variación de Pasos Diarios, ¿es la media representativa? (Si/No): ##ANSWER3##
+    \item ¿Cuál es la modalidad de ejercicio predominante (Moda)?: ##ANSWER4##
+\end{enumerate}
+
+\textbf{BLOQUE 2: Descriptiva Bidimensional y Gráfica}
+<<echo=FALSE, fig=TRUE, height=8, width=10>>=
+p1 <- ggplot(datos, aes(x=Pasos_Diarios, y=PAS_Final)) + geom_point() + geom_smooth(method="lm") + labs(title="Relación Pasos-Presión")
+p2 <- ggplot(datos, aes(x=Modalidad, y=PAS_Final, fill=Modalidad)) + geom_boxplot() + labs(title="PAS Final por Modalidad")
+p3 <- ggplot(datos, aes(x=Rango_Edad, fill=Riesgo_Caida)) + geom_bar(position="fill") + labs(title="Riesgo de Caída por Edad (Proporcional)")
+grid.arrange(p1, p2, p3, ncol=2)
+@
+
+\begin{enumerate}
+    \item Según el gráfico de dispersión, la relación entre Pasos y Presión es (Directa/Inversa/Nula): ##ANSWER5##
+    \item Según el boxplot, ¿qué grupo tiene la mediana de PAS Final más baja?: ##ANSWER6##
+    \item En el gráfico de barras, ¿qué rango de edad tiene mayor proporción de riesgo 'Si'?: ##ANSWER7##
+\end{enumerate}
+
+\textbf{BLOQUE 3: Inferencia}
+\begin{enumerate}
+    \item ¿Difiere la Calidad de Vida según la Modalidad? t: ##ANSWER8## | p-v: ##ANSWER9## | ¿Es significativo?: ##ANSWER10##
+    \item ¿Efecto del programa (PAS Inicial vs Final)? t: ##ANSWER11## | p-v: ##ANSWER12##
+    \item Asociación Modalidad-Riesgo de Caída: $\chi^2$: ##ANSWER13## | p-v: ##ANSWER14## | ¿Hay asociación?: ##ANSWER15##
+\end{enumerate}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{final_sol}}
+%% \exclozetype{num|num|string|string|string|string|string|num|num|string|num|num|num|num|string}
+%% \exname{Salud_Comunitaria_Tercera_Edad}
+%% \extol{0.01}

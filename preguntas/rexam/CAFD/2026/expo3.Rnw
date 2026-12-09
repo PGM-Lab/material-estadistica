@@ -1,0 +1,38 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio 3: Distribución exponencial en gimnasio (tiempo hasta lesión)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+set.seed(NULL)
+lambda3 <- round(runif(1, 0.001, 0.005), 4)  # lesiones por hora
+t3 <- sample(100:500, 1)
+tac3 <- sample(50:600, 1)
+
+P_exacta3 <- dexp(t3, rate=lambda3)
+P_menor_t3 <- pexp(tac3, rate=lambda3)
+esperanza3 <- 1/lambda3
+
+sol3_1 <- formatC(round(P_exacta3, 6), format='f', digits=6)
+sol3_2 <- formatC(round(P_menor_t3, 4), format='f', digits=4)
+sol3_3 <- formatC(round(esperanza3, 2), format='f', digits=2)
+sol3 <- paste(sol3_1, sol3_2, sol3_3, sep='|')
+@
+
+\begin{question}
+En un gimnasio, el tiempo hasta que ocurre una lesión leve sigue una distribución exponencial con una tasa de \Sexpr{lambda3} lesiones por hora de entrenamiento. Calcula:
+
+\begin{enumerate}
+  \item El valor de la densidad en el minuto \Sexpr{t3}. ~##ANSWER1##~
+  \item La probabilidad de que ocurra una lesión antes de \Sexpr{tac3} horas de actividad. ~##ANSWER2##~
+  \item ¿Cuál es el tiempo medio esperado entre lesiones? ~##ANSWER3##~
+\end{enumerate}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol3}}
+%% \extol{0.001}
+%% \exclozetype{num|num|num|}
+%% \exname{EE3}
+%% \exsection{probabilidad}

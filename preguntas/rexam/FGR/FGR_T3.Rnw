@@ -1,0 +1,465 @@
+% Descripción de la actividad: distribución exponencial, sencilla.
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 8)
+
+@
+
+
+
+<<echo=FALSE, results=hide>>=
+# ----------------------------------------
+# Parámetros aleatorios
+# ----------------------------------------
+
+
+# Casos para cada componente
+casoA = sample(c(1,2,3), 1)
+casoC = sample(c(1,2,3), 1)
+casoD = sample(c(1,2,3), 1)
+
+casoA = 3
+
+
+# Parametros weibull
+
+alphaA=1
+alphaC=1
+alphaD=1
+alphas = c(0.5,0.75,1.5,2)
+betas = c(4,5,6,8,10)
+if(casoA>1) alphaA = sample(alphas,1)
+if(casoC>1) alphaC = sample(alphas,1)
+if(casoD>1) alphaD = sample(alphas,1)
+
+betaA = sample(betas,1)
+betaC = sample(betas,1)
+betaD = sample(betas,1)
+
+# Tiempo en años
+t = sample(2:3,1)
+
+
+# Esperanzas
+
+Ea = betaA * gamma(1+1/alphaA)
+Ec = betaC * gamma(1+1/alphaC)
+Ed = betaD * gamma(1+1/alphaD)
+
+
+# Fiabilidad de componentes
+Ra = 1 - pweibull(t, alphaA, betaA)
+Rc = 1 - pweibull(t, alphaC, betaC)
+Rd = 1 - pweibull(t, alphaD, betaD)
+
+
+# Riesgos
+ha = dweibull(t, alphaA, betaA)/Ra
+hc = dweibull(t, alphaC, betaC)/Rc
+hd = dweibull(t, alphaD, betaD)/Rd
+
+
+
+# Número de componentes
+N <- sample(c(2, 3, 4), 1)
+M <- sample(c(2, 3, 4), 1)
+L <- sample(c(2, 3, 4), 1)
+
+# Organización de los componentes
+tipos <- rep("paralelo", 3)
+tipos[sample(c(1, 3), 1)] <- "serie"
+
+# ----------------------------------------
+# Definición de componentes
+# ----------------------------------------
+
+
+
+# Autenticación
+A <- lapply(1:N, function(i) list(tipo = "simple", R = Ra, subcomp = list()))
+
+
+# Controlador
+C <- lapply(1:M, function(i) list(tipo = "simple", R = Rc, subcomp = list()))
+
+# Almacenamiento de datos
+D <- lapply(1:L, function(i) list(tipo = "simple", R = Rd, subcomp = list()))
+
+# ----------------------------------------
+# Definición de subsistemas
+# ----------------------------------------
+Sa <- list(tipo = tipos[1], R = NULL, subcomp = A)
+Sc <- list(tipo = tipos[2], R = NULL, subcomp = C)
+Sd <- list(tipo = tipos[3], R = NULL, subcomp = D)
+
+# Sistema global
+S <- list(tipo = "serie", R = NULL, subcomp = list(Sa, Sc, Sd))
+
+# ----------------------------------------
+# Función recursiva de fiabilidad
+# ----------------------------------------
+calcular_fiabilidad <- function(S) {
+  if (S$tipo == "serie") {
+    S$R <- prod(sapply(S$subcomp, calcular_fiabilidad))
+  } else if (S$tipo == "paralelo") {
+    S$R <- 1 - prod(sapply(S$subcomp, function(c) 1 - calcular_fiabilidad(c)))
+  } else if (S$tipo != "simple") {
+    stop("Tipo desconocido")
+  }
+  return(S$R)
+}
+
+Rsa <- calcular_fiabilidad(Sa)
+Rsc <- calcular_fiabilidad(Sc)
+Rsd <- calcular_fiabilidad(Sd)
+R <- calcular_fiabilidad(S)
+
+
+conf_descr = list(
+  serie = "dispuestos de tal manera que si alguno falla, el subsistema falla",
+  paralelo = "dispuestos en configuración redundante para garantizar la disponibilidad"
+)
+
+
+caso = casoA
+alpha = alphaA
+Exp = Ea
+beta = betaA
+
+
+get_dist_msg = function(caso, alpha, beta) {
+
+  Exp = beta * gamma(1+1/alpha)
+  
+  if(caso != 3){
+    # caso 1 y 2:
+    msg = paste0("sigue una distribución de Weibull con forma $\\\\alpha=",alpha,"$ y tiempo medio hasta el fallo de ",Exp," años.")
+  }else{
+    # caso 3:
+    x = 1 + 1/alpha
+    msg = paste0("sigue una distribución de Weibull con escala $\\\\beta=",beta,"$ y tiempo medio hasta el fallo de ",Exp," años. Ten en cuenta que $\\\\Gamma(",x,")=",gamma(x),"$.")    
+  }
+  msg
+}
+
+msgA = get_dist_msg(casoA, alphaA, betaA)
+msgC = get_dist_msg(casoC, alphaC, betaC)
+msgD = get_dist_msg(casoD, alphaD, betaD)
+
+
+cnames = c("servidor de autenticación", "controlador de acceso", "módulo de almacenamiento")
+msg = c(msgA, msgC, msgD)
+
+@
+
+
+
+
+
+
+<<echo=FALSE, results=hide>>=
+
+
+
+##### PREGUNTA 1 #####
+ 
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+pquest = paste0("La función de riesgo en servidor de autenticación es:")
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+
+questions = append(questions, pquest)
+
+alpha = alphaA
+op = c("creciente", "constante", "decreciente")
+sol = c(as.integer(alpha>1),as.integer(alpha==1),as.integer(alpha<1))
+
+
+s = sample(1:3)
+
+psol = paste(sol[s], collapse = '')
+solutions = append(solutions, psol)
+options[[length(solutions)]] = op[s]
+cloze_type[[length(solutions)]] = 'schoice'
+
+
+##############
+
+
+##### PREGUNTA 2#####
+ 
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+pquest = paste0("La función de riesgo en cada controlador de acceso es:")
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+
+questions = append(questions, pquest)
+
+alpha = alphaC
+op = c("creciente", "constante", "decreciente")
+sol = c(as.integer(alpha>1),as.integer(alpha==1),as.integer(alpha<1))
+
+
+s = sample(1:3)
+
+psol = paste(sol[s], collapse = '')
+solutions = append(solutions, psol)
+options[[length(solutions)]] = op[s]
+cloze_type[[length(solutions)]] = 'schoice'
+
+
+##############
+
+
+
+##### PREGUNTA 3 #####
+ 
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+pquest = paste0("La función de riesgo en cada módulo de almacenamiento es:")
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+
+questions = append(questions, pquest)
+
+alpha = alphaD
+op = c("creciente", "constante", "decreciente")
+sol = c(as.integer(alpha>1),as.integer(alpha==1),as.integer(alpha<1))
+
+
+s = sample(1:3)
+
+psol = paste(sol[s], collapse = '')
+solutions = append(solutions, psol)
+options[[length(solutions)]] = op[s]
+cloze_type[[length(solutions)]] = 'schoice'
+
+
+##############
+
+
+
+
+#### Probabilidad de fallo / fiabilidad
+
+###### PREGUNTA 4 ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+if(runif(1)>0.5) {
+  pquest = paste0("Calcula la probabilidad de fallo después de ",t," años para cada servidor de autenticación.")
+  psol = Ra
+}else{
+  pquest = paste0("Calcula la probabilidad de fallo antes de ",t," años para cada servidor de autenticación.")
+  psol = 1 - Ra
+}
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+###### PREGUNTA 5 ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+if(runif(1)>0.5) {
+  pquest = paste0("Calcula fiabilidad a ",t," años para cada controlador de acceso.")
+  psol = Rc
+}else{
+  pquest = paste0("Calcula la probabilidad de fallo durante los ",t," primeros años para cada controlador de acceso.")
+  psol = 1 - Rc
+}
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+
+###### PREGUNTA 6 ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+if(runif(1)>0.5) {
+  pquest = paste0("Calcula la probabilidad de que no falle antes de ",t," años para cada módulo de almacenamiento.")
+  psol = Rd
+}else{
+  pquest = paste0("Calcula la probabilidad de no falle después de ",t," años para cada módulo de almacenamiento.")
+  psol = 1 - Rd
+}
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+
+
+###### PREGUNTA 7 ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+# TODO: hacer
+
+h = c(ha, hc, hd)
+
+comp = sample(1:3,1)
+
+pquest = paste0("Calcula el riesgo para un ",cnames[comp], " a los ",t," años.")
+psol = h[comp]
+
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+###### PREGUNTA 8 ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+pquest = paste0("Calcula la fiabilidad global.")
+psol = R
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+@
+
+
+
+
+
+
+
+
+
+<<echo=FALSE, results=hide>>=
+
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+@
+
+
+
+\begin{question}
+
+Una empresa de servicios en la nube desea analizar la fiabilidad del sistema principal de almacenamiento de datos de uno de sus centros de procesamiento. El sistema está compuesto por tres subsistemas dispuestos en serie:
+
+\begin{itemize}
+\item Servidores de autenticación: hay \Sexpr{N} servidores indénticos \Sexpr{conf_descr[tipos[1]]}.
+\item Controladores de acceso a datos: hay \Sexpr{M} controladores indénticos \Sexpr{conf_descr[tipos[2]]}.
+\item Módulos de almacenamiento: hay \Sexpr{L} módulos indénticos \Sexpr{conf_descr[tipos[3]]}.
+\end{itemize}
+
+Se desea estudiar la fiabilidad del sistema en un plazo de \Sexpr{t} años. Sabemos que:
+
+\begin{itemize}
+\item El tiempo de vida de cada \Sexpr{cnames[1]} \Sexpr{msg[1]}
+\item El tiempo de vida de cada \Sexpr{cnames[2]} \Sexpr{msg[2]}
+\item El tiempo de vida de cada \Sexpr{cnames[3]} \Sexpr{msg[3]}
+\end{itemize}
+
+
+Contesta las siguientes preguntas expresando el resultado con, al menos, \textbf{4 decimales}.
+
+
+\begin{itemize}
+
+
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions))
+))
+@
+\end{itemize}
+
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{C3}
+%% \exsection{Modelos de tiempo de vida}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

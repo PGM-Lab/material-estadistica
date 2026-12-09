@@ -1,0 +1,108 @@
+<<echo=FALSE, results=hide>>=
+
+# Ai: eleccion comida: 1: tostada, 2: sandwich, 3: bolleria
+# B: tomar cafe
+
+# Datos enunciado--------.
+  p = seq(0.1, 0.45, 0.05)
+  Ai = sample(p, 2)
+  A1 = Ai[1]
+  A2 = Ai[2]
+  A3 = 1-sum(Ai)
+
+  p = seq(0.05, A1-0.05, 0.05)
+  ByA1 = sample(p,1)
+
+  p = seq(0.05, 0.95, 0.05)
+  BA2 = sample(p,1)
+
+  BA3 = sample(p,1)
+# --------------------.  
+  Ai[3] = A3
+
+
+  A1yb = A1-ByA1
+  
+    
+solution = list()
+options = as.list(rep('',4))
+cloze_type = as.list(rep('num',4))
+
+# PREGUNTAS -----
+
+  ## 1) P(A1 y B')
+  A1yb = A1-ByA1
+  solution[[1]] = A1yb
+  
+  ## 2) P(B)
+  BA1 = ByA1/A1 # P(B|A1) = P(ByA1)/P(A1)
+  
+  B = BA1*A1 + BA2*A2 + BA3*A3
+  solution[[2]] = B
+  
+  ## P(B' y A3') = P((B o A3)') = 1- P(B o A3) = 1-(P(B)+P(A3)-P(B y A3)) = 
+  ## 3)  1-(P(B)+P(A3)-P(B|A3)P(A3))
+  k = sample(2:3, 1)
+  v_q3 = c('','sándwich', 'bollería')[k]
+  s = c(0,1-(B+A2-(BA2*A2)),1-(B+A3-(BA3*A3)))[k]
+  solution[[3]] = s
+  
+  ## 4) P(A2|B') = P(B'|A2)*P(A2)/P(B') = (1-P(B|A2))*P(A2)/(1-P(B))
+   ## P(A1 o A2 | B') = P((A1 o A2) y B')/P(B') = P((A1 y B') o (A2 y B'))/P(B')
+   ## = (P(A1 y B') + P(A2 y B'))/P(B')
+   ## = (P(B'|A1)*P(A1) + P(B'|A2)*P(A2))/P(B') = 
+   ## = ((1-P(B|A1))*P(A1) + (1-P(B|A2))*P(A2))/(1-P(B))
+  BAi = c(BA1, BA2, BA3)
+  k = sample(1:3, 2)
+  
+  v_q4 = paste0(c('la tostada','el sándwich', 'la pieza de bollería')[k], collapse = ' o ')
+  
+  solution[[4]] = sum((1-BAi[k])*Ai[k])/(1-B)
+
+  
+  # Ai = c(0.25, 0.3, 0.45)
+  # A1 = Ai[1]
+  # A2 = Ai[2]
+  # A3 = Ai[3]
+  # ByA1 = 0.15
+  # BA2 = 0.2
+  # BA3 = 0.9
+  # BAi = c(BA1, BA2, BA3)
+    
+  
+  ## METAINFORMACION -----
+  options = unlist(options)
+  cloze_type = unlist(cloze_type)
+
+  sol = paste(unlist(solution), collapse = "|")
+  cloze_type = paste(cloze_type, collapse = '|')
+@
+\begin{question}
+
+Una cafetería ofrece una opción económica de desayunos, que consiste en elegir entre tostada, sándwich o bollería, y una bebida. De los clientes que pidieron esta opción, se sabe que el $\Sexpr{A1*100}$\% eligieron tostadas, el $\Sexpr{A2*100}$\% un sándwich y el resto prefirió la pieza de bollería. Además, se sabe que el $\Sexpr{ByA1*100}$\% de los clientes tomaron tostadas y café, el $\Sexpr{BA2*100}$\% de los que prefirieron tomar un sándwich lo acompañaron con café, al igual que el $\Sexpr{BA3*100}$\% de los que tomaron bollería.
+
+Si se elige al azar uno de estos clientes, calcular, usando al menos 3 decimales en la respuesta:
+
+\begin{itemize}
+  \item La probabilidad de que haya tomado tostadas y no haya tomado café. ~##ANSWER1##~
+  \item La probabilidad de que haya tomado café.  ~##ANSWER2##~
+  \item La probabilidad de que no haya tomado café ni \Sexpr{v_q3}.  ~##ANSWER3##~
+  \item Al recoger la mesa de uno de estos clientes, el camarero ha observado que no ha tomado café. ¿Cuál es la probabilidad de que haya elegido \Sexpr{v_q4}?  ~##ANSWER4##~
+\end{itemize}
+ 
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exsolution{\Sexpr{sol}}
+%% \exname{Probabilidad}
+%% \exsection{Parte 2}
+%% \extol{0.01}
+%% \exextra[numwidth,logical]{6}
+

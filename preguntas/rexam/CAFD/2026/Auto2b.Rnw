@@ -1,0 +1,39 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio 4: Distribución normal en baloncesto (puntuación por partido)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+set.seed(NULL)
+mu4 <- round(runif(1, 70, 100), 1)
+sigma4 <- round(runif(1, 5, 15), 1)
+x4 <- round(runif(1, 60, 110), 1)
+xa4 <- round(runif(1, 60, 110), 1)
+
+P_exacta4 <- dnorm(x4, mean=mu4, sd=sigma4)
+P_menor_x4 <- pnorm(xa4, mean=mu4, sd=sigma4)
+esperanza4 <- mu4
+
+sol4_1 <- formatC(round(P_exacta4, 5), format='f', digits=5)
+sol4_2 <- formatC(round(P_menor_x4, 4), format='f', digits=4)
+sol4_3 <- formatC(round(esperanza4, 1), format='f', digits=1)
+sol4 <- paste(sol4_1, sol4_2, sol4_3, sep='|')
+@
+
+\begin{question}
+Las puntuaciones de un equipo de baloncesto por partido se distribuyen normalmente con media \Sexpr{mu4} puntos y desviación estándar \Sexpr{sigma4}. Calcula:
+
+\begin{enumerate}
+  \item El valor de la densidad para una puntuación de \Sexpr{x4} puntos. ~##ANSWER1##~
+  \item La probabilidad de que el equipo anote menos de \Sexpr{xa4} puntos. ~##ANSWER2##~
+  \item ¿Cuál es la puntuación media esperada por partido? ~##ANSWER3##~
+\end{enumerate}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol4}}
+%% \extol{0.001}
+%% \exclozetype{num|num|num|}
+%% \exname{EN4}
+%% \exsection{probabilidad}

@@ -1,0 +1,152 @@
+<<echo=FALSE, results=hide>>=
+
+# A: redes sociales
+# B: deportes
+  A = round(runif(1, 0.1, 0.6), digits = 2)
+  B = round(runif(1, 0.1, 0.38), digits = 2)
+  
+  # Interseccion
+  k = sample(1:2,1, prob = c(0.6, 0.4)) 
+  i = switch (k,
+    round(runif(1, 0.05, (min(A,B)-0.05)), digits = 2),
+    A*B # A y B son independientes
+  )
+  
+  # Union
+  u = A+B-i
+  
+  # Controles
+  if(u>1){
+    i = A+B-1
+  }
+  
+  if(i>A | i >B){
+    i = min(A,B)
+  }
+  
+  
+# ENUNCIADO------ 
+  k = sample(1:2, 1) # 1: interseccion, 2: union
+  
+  enunciado = paste0('Se sabe que el ', A*100,'\\\\% de los alumnos de un centro docente está interesado por las redes sociales (R), el ',B*100,'\\\\% está interesado por los deportes (D) y el ', c(i,u)[k]*100 ,'\\\\% por ', c('ambas cuestiones.', 'alguna de las 2 cuestiones.' )[k])
+  
+    
+solution = list()
+options = as.list(rep('',4))
+cloze_type = as.list(rep('num',4))
+
+# PREGUNTAS -----
+  ## Q1: Union P(A o B) / interseccion P(A y B)----
+  Q1 = c('La probabilidad de que dicho alumno esté interesado por alguna de las dos cuestiones.',
+       'La probabilidad de que dicho alumno esté interesado por ambas cuestiones.')[k]
+  solution[[1]] = ifelse(k == 1, u, i)
+  
+  ## Q2: Complementario union P(A' y B')----
+  solution[[2]] = 1-u
+  
+  ## Q3: Probabilidad condicionada P(B|A') = P(B y A')/ P(A') = (P(B)-P(B y A))/P(A')-----
+  # solution[[3]] = (B-i)/(1-A)
+  
+  ## Q4: Probabilidad condicionada P(A'|B') = P(A' y B')/P(B')-----
+  # solution[[4]] = (1-u)/(1-B)
+  s = sample(1:2,1)
+  sol = c((B-i)/(1-A), (1-u)/(1-B))[s]
+  Q3 = c('La probabilidad de que esté interesado por los deportes, sabiendo que no está interesado por las redes sociales.',
+         'La probabilidad de que no esté interesado por las redes sociales, sabiendo que no está interesado por los deportes.')[s]
+  solution[[3]] = sol
+  
+  ## Razonamiento sobre sucesos
+  a = 'R'
+  b = 'D'
+  if(A*B==i){
+    op <- c("Son independientes.",
+            "Son dependientes." ,
+            "Son complementarios." ,
+            "Son incompatibles." )
+  }else{
+    op <- c("Son dependientes." ,
+            "Son independientes." ,
+            "Son complementarios." ,
+            "Son incompatibles." )
+  }
+  
+    if(A*B==i){
+      true = c(paste0(a, " y ", b, " son sucesos independientes."),
+               paste0("$P(", b,"|",a,") = P(",b,")$"),
+               paste0("$P(", b,"\\cap ",a,") = P(",b,")P(",a,")$"),
+               paste0(a, " y ", b, " son sucesos compatibles.")
+               )
+      false = c(paste0(a, " y ", b, " son sucesos dependientes."),
+                paste0("$P(", a,"|",b,") \\neq P(",a,")$"),
+                paste0(a, " y ", b, " son sucesos incompatibles."),
+                paste0("$P(", a,"\\cup ",b,") = P(",a,") + P(",b,")$"),
+                paste0("$", b,"\\cap ",a," = \\emptyset $"),
+                paste0("$P(", b,"|",a,") = P(",b,")P(",a,")$")
+      )
+  }else{
+    true = c(paste0(a, " y ", b, " son sucesos dependientes."),
+         paste0("$P(", b,"|",a,") \\neq P(",b,")$"),
+         paste0("$P(", b,"\\cap ",a,") \\neq P(",b,")P(",a,")$"),
+         paste0(a, " y ", b, " son sucesos compatibles.")
+         )
+    
+    false = c(paste0(a, " y ", b, " son sucesos independientes."),
+          paste0("$P(", a,"|",b,") = P(",a,")$"),
+          paste0(a, " y ", b, " son sucesos incompatibles."),
+          paste0("$P(", a,"\\cup ",b,") = P(",a,") + P(",b,")$"),
+          paste0("$", b,"\\cap ",a," = \\emptyset $"),
+          paste0("$P(", b,"|",a,") = P(",b,")P(",a,")$")
+    )
+  }
+
+  s = sample(1:10, 4)
+  
+  if(!any(1:4 %in% s)){
+    s[3] = sample(1:4,1)
+  }
+  op <- c(true,false)
+  
+  sol = c(rep(1,4), rep(0,6))
+  options[[4]] = op[s]
+  solution[[4]] = paste(sol[s], collapse = '')
+  cloze_type[[4]] = 'mchoice'
+    
+  
+  ## METAINFORMACION -----
+  options = unlist(options)
+  cloze_type = unlist(cloze_type)
+
+  sol = paste(unlist(solution), collapse = "|")
+  cloze_type = paste(cloze_type, collapse = '|')
+@
+\begin{question}
+% Se sabe que el $\Sexpr{A*100}$\% de los alumnos de un centro docente está interesado por las redes sociales (R), el $\Sexpr{B*100}$\% está interesado por los deportes (D) y el $\Sexpr{i*100}$\% por ambas cuestiones. 
+\Sexpr{enunciado}
+
+Si se elige al azar un alumno de ese centro, calcular, usando al menos 3 decimales en la respuesta:
+
+\begin{itemize}
+  \item \Sexpr{Q1} ~##ANSWER1##~
+  \item La probabilidad de que no esté interesado por ninguna de estas dos cuestiones.  ~##ANSWER2##~
+  \item \Sexpr{Q3} ~##ANSWER3##~
+  \item ¿Cuáles de las siguientes afirmaciones son correctas?  ~##ANSWER4##~
+\end{itemize}
+ 
+<<echo=FALSE, results=tex>>=
+  answerlist(options)
+@
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exsolution{\Sexpr{sol}}
+%% \exname{Probabilidad}
+%% \exsection{Parte 1}
+%% \extol{0.01}
+%% \exextra[numwidth,logical]{6}
+

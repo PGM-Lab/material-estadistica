@@ -1,0 +1,138 @@
+<<echo=FALSE, results=hide>>=
+## DATA GENERATION
+
+  # Distribución normal truncada entre a y b
+  rtnorm <- function(n, mean, sd, a = -Inf, b = Inf){
+    qnorm(runif(n, pnorm(a, mean, sd), pnorm(b, mean, sd)), mean, sd)
+  }
+
+color = rgb(0.0, 0.48, 0.65, 0.5)
+
+
+n = sample(c(25,50,100),1)
+x = round(rtnorm(n, mean = 5.5, sd = 2.3, a = 0, b = 10),1)
+summary(x)
+x = sort(x)
+x[n] = 9.5
+
+# x
+# hist(x, breaks = c(0,5,7,9,10))
+# # hist(x, breaks = seq(0, 10, 2))
+
+df = data.frame(nota = x)
+
+y = cut(x, breaks = c(0,5,7,9,10), right = F, include.lowest = T)
+
+b = c(5,2,2,1) # amplitud intervalos
+h = table(y)/(b*n) # densidad de frecuencia = altura rectangulos
+h = as.vector(h)
+
+
+# densidad de frecuencia
+h
+
+# COMPROBAR
+# frecuencia relativa (b*h)
+b*h
+prop.table(table(y))
+
+# frecuencia absoluta (f*N)
+b*h*n
+table(y)
+
+
+# PREGUNTAS -----
+questions <- list()
+solutions <- list()
+
+k1 = sample(1:4,1)
+questions[[1]] <- c("¿Qué proporción de alumnos tiene una nota en el intervalo [0,5)?",
+                    "¿Qué proporción de alumnos tiene una nota en el intervalo [5,7)?",
+                    "¿Qué proporción de alumnos tiene una nota en el intervalo [7,9)?",
+                    "¿Qué proporción de alumnos tiene una nota en el intervalo [9,10]?")[k1]
+
+solutions[[1]] <- (b*h)[k1]
+
+
+k2 = sample(1:4,1)
+questions[[2]] <- c("¿Qué porcentaje de alumnos tiene más de un 5?",
+                    "¿Qué porcentaje de alumnos tiene más de un 7?",
+                    "¿Qué porcentaje de alumnos tiene menos de un 7?",
+                    "¿Qué porcentaje de alumnos tiene menos de un 9?")[k2]
+
+
+solutions[[2]] <- switch (k2,
+  sum((b*h)[2:4])*100,
+  sum((b*h)[3:4])*100,
+  sum((b*h)[1:2])*100,
+  sum((b*h)[1:3])*100
+)
+
+k3 = sample(setdiff(1:4,k1),1)
+questions[[3]] <- c("¿Cuántos alumnos tienen una nota en el intervalo [0,5)?",
+                    "¿Cuántos alumnos tienen una nota en el intervalo [5,7)?",
+                    "¿Cuántos alumnos tienen una nota en el intervalo [7,9)?",
+                    "¿Cuántos alumnos tienen una nota en el intervalo [9,10]?")[k3]
+
+solutions[[3]] <- (n*b*h)[k3]
+k4 = sample(2:4, 1)
+questions[[4]] <- c(paste0("La densidad de frecuencia del intervalo ", 
+                           c('[0,5)', "[5,7)", "[7,9)", "[9,10]")[k4], 
+                           " es igual a su frecuencia relativa."))
+op4 = c('Verdadero', 'Falso')
+solutions[[4]] = ifelse(k4 ==4, '10', '01')
+
+# DESORDENAR PREGUNTAS ----
+meta = c('num', 'num', 'num', 'schoice')
+ans_list = list("", "", "", op4)
+
+k = sample(1:4, 4)
+questions = questions[k]
+solutions = solutions[k]
+meta = paste(meta[k], collapse = '|')
+ans_list = ans_list[k]
+sol = paste(solutions, collapse = '|')
+
+
+@
+
+\begin{question}
+
+El siguiente gráfico recoge las notas de un grupo de \Sexpr{n} alumnos que cursan la asignatura Estadística en la Universidad de Almería.
+
+<<fig=TRUE, height=4, width=5, echo=FALSE, eps=FALSE, results=hide>>=
+v = data.frame(x1 = c(2.5, 6, 8, 9.5), y1 = h)
+ggplot(df)+
+  geom_histogram(aes(x = nota, y = after_stat(density)), breaks = c(0,5,7,9,10), col = 'black', fill = color, closed = 'left')+
+  theme_bw()+
+  theme(legend.position = 'none',
+        axis.text = element_text(size = 18),
+        axis.title = element_text(size = 20))+
+  scale_x_continuous(breaks = 0:10)+
+  geom_text(data = v, mapping = aes(x = x1, y = y1+0.005), label = h, size = 6)+
+  labs(y = 'Densidad', x = 'Nota')
+
+@
+
+
+\begin{itemize}
+\item \Sexpr{questions[[1]]}: ~##ANSWER1##~
+\item \Sexpr{questions[[2]]}: ~##ANSWER2##~
+\item \Sexpr{questions[[3]]}: ~##ANSWER3##~
+\item \Sexpr{questions[[4]]}: ~##ANSWER4##~
+\end{itemize}
+
+<<echo=FALSE, results=tex>>=
+answerlist(unlist(ans_list))
+@
+
+\end{question}
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{meta}}
+%% \exname{Tema1}
+%% \exsection{Histograma}

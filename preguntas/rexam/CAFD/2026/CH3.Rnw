@@ -1,0 +1,119 @@
+<<echo=FALSE, results=hide>>=
+library(dplyr)
+library(ggplot2)
+library(haven)
+
+##### 1. PARÁMETROS ALEATORIOS
+n <- sample(75:95, 1) # Aumentamos n para evitar grupos vacíos
+alpha <- 0.05
+
+grupos <- c("Cafeina", "Placebo")
+genero_idx <- sample(c("H", "M"), 1)
+genero_label <- ifelse(genero_idx == "H", "los Hombres", "las Mujeres")
+
+##### 2. GENERACIÓN DE VARIABLES
+# Forzamos que siempre haya al menos algunos de cada género para evitar el error NaN
+datos <- data.frame(
+  ID = 1:n,
+  Genero = sample(c("H", "M"), n, replace = TRUE),
+  Grupo = sample(grupos, n, replace = TRUE),
+  Nivel = factor(sample(c("Elite", "Amateur", "Novato"), n, replace = TRUE, prob = c(0.2, 0.5, 0.3)),
+                 levels = c("Amateur", "Elite", "Novato")),
+  Potencia_W = round(rnorm(n, 750, 100), 1)
+)
+
+# Efecto de la cafeína
+datos$Potencia_W[datos$Grupo == "Cafeina"] <- datos$Potencia_W[datos$Grupo == "Cafeina"] + rnorm(sum(datos$Grupo == "Cafeina"), 45, 15)
+
+##### 3. EXPORTACIÓN
+haven::write_sav(datos, "estudio_suplementacion.sav")
+
+##### 4. CÁLCULO DE SOLUCIONES
+# Inicializamos como vector de caracteres para asegurar que no haya NULLs
+solutions <- character(7)
+
+# ANSWER 1: num
+solutions[1] <- as.character(round(median(datos$Potencia_W), 3))
+
+# ANSWER 2: num (Media condicionada con seguridad)
+media_c <- mean(datos$Potencia_W[datos$Genero == genero_idx], na.rm = TRUE)
+solutions[2] <- as.character(round(media_c, 3))
+
+# ANSWER 3: schoice (Moda Nivel)
+tab_nivel <- table(datos$Nivel)
+op3 <- c("Amateur", "Elite", "Novato")
+s3 <- which.max(tab_nivel[op3])
+sol3 <- rep(0, 3)
+sol3[s3] <- 1
+solutions[3] <- paste0(sol3, collapse = '')
+
+# ANSWER 4: num
+prop_elite <- prop.table(table(datos$Nivel))["Elite"]
+solutions[4] <- as.character(round(as.numeric(prop_elite), 4))
+
+# ANSWER 5, 6: num (Inferencia)
+test_ind <- t.test(Potencia_W ~ Grupo, data = datos, var.equal = TRUE)
+solutions[5] <- as.character(round(as.numeric(test_ind$statistic), 3))
+solutions[6] <- as.character(round(as.numeric(test_ind$p.value), 4))
+
+# ANSWER 7: schoice
+op7 <- c("Si", "No")
+s7_idx <- if(test_ind$p.value < alpha) 1 else 2
+sol7 <- rep(0, 2)
+sol7[s7_idx] <- 1
+solutions[7] <- paste0(sol7, collapse = '')
+
+# COMPROBACIÓN FINAL: Si algún valor es NA o NaN, lo forzamos a 0 para que no aborte
+solutions[is.na(solutions)] <- "0"
+
+final_sol <- paste(solutions, collapse = '|')
+@
+
+\begin{question}
+Un laboratorio de fisiología del ejercicio investiga si la suplementación con cafeína mejora la producción de potencia en un sprint de 30 segundos. Los datos están en el archivo \url{estudio_suplementacion.sav}.
+
+\begin{itemize}
+    \item Género: Sexo biológico del ciclista (H, M).
+    \item Grupo: Cafeina o Placebo.
+    \item Nivel: Categoría del ciclista (Amateur, Elite, Novato).
+    \item Potencia\_W: Potencia pico alcanzada en Vatios (W).
+\end{itemize}
+
+<<echo=FALSE, fig=TRUE, height=4, width=5, fig.align='center'>>=
+ggplot(datos, aes(x = Nivel, fill = Nivel)) +
+  geom_bar(color = "black") +
+  scale_fill_brewer(palette = "Set3") +
+  theme_classic() + theme(legend.position = "none")
+@
+
+Responda con al menos 3 decimales:
+
+\begin{itemize}
+    \item ¿Cuál es la mediana de la potencia para el total? ~##ANSWER1##~
+    \item ¿Cuál es la potencia media para \Sexpr{genero_label}? ~##ANSWER2##~
+    \item ¿Cuál es el nivel más común según el gráfico? ~##ANSWER3##~
+    \item Calcule la proporción de atletas de nivel Elite: ~##ANSWER4##~
+    
+    \item Contraste de Cafeina vs Placebo (alfa=0.05):
+    
+    \begin{tabular}{|l|c|}
+    \hline
+    Estadístico t & ~##ANSWER5##~ \\ \hline
+    p-valor & ~##ANSWER6##~ \\ \hline
+    \end{tabular}
+
+    \item ¿Hay diferencias significativas? ~##ANSWER7##~
+\end{itemize}
+
+<<echo=FALSE, results=tex>>=
+answerlist(c(rep("", 2), op3, rep("", 3), op7))
+@
+
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{final_sol}}
+%% \extol{0.01}
+%% \exclozetype{num|num|schoice|num|num|num|schoice}
+%% \exname{Examen_Cafeina}

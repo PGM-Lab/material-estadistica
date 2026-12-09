@@ -1,0 +1,57 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio: Actividades acuáticas (versión aleatoria)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+# --- Generación aleatoria de parámetros ---
+set.seed(NULL)
+
+A <- round(runif(1, 0.3, 0.6),2)  # natación
+B <- round(runif(1, 0.2, 0.5),2)  # aquagym
+AB <- round(runif(1, 0.1, min(A, B) - 0.05),2)
+
+solutions <- rep(list(""), 3)
+
+# Cálculos
+P_union <- A + B - AB
+P_solo_natacion <- A - AB
+P_ninguna <- 1 - P_union
+
+## Preguntas
+solutions[1] = round(P_union,2)
+solutions[2] = round(P_solo_natacion,2)
+solutions[3] =round(P_ninguna,2)
+sol = paste(solutions, collapse = '|')
+@
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Enunciado
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{question}
+
+En un centro deportivo:
+\begin{itemize}
+  \item La probabilidad de que un usuario asista a clases de natación es \Sexpr{round(A,2)}.
+  \item La probabilidad de que haga aquagym es \Sexpr{round(B,2)}.
+  \item La probabilidad de que realice ambas actividades es \Sexpr{round(AB,2)}.
+\end{itemize}
+
+Calcula las siguientes probabilidades (Expresa el resultado con 2 decimales):
+
+\begin{itemize}
+\item Que participe en \textbf{alguna de las dos actividades}: ~##ANSWER1##~
+\item Que realice \textbf{solo natación}: ~##ANSWER2##~
+\item Que \textbf{no realice ninguna actividad acuática}: ~##ANSWER3##~
+\end{itemize}
+
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{num|num|num|}
+%% \exname{EC5}
+%% \exsection{probabilidad}

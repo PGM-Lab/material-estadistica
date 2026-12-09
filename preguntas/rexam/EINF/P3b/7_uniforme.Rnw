@@ -1,0 +1,204 @@
+% Descripción de la actividad: distribución normal, sencilla.
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 5)
+
+@
+
+<<echo=FALSE, results=hide>>=
+### Definir la distribución y los valores sobre los que se pregunta
+
+a = sample(1:10,1)
+
+b = a + sample(c(5,8,10,16,20,25,40),1)
+x1 = round(runif(1,a+0.5, b-0.5),1)
+x2 = round(runif(1,a+0.5, b-0.5),1)
+x3 = round(runif(1,a+0.5, b-0.5),1)
+
+x4 = round(runif(1,a+0.5, b-2),1)
+x5 = x4 + round(runif(1,0.5,1.5),1)
+
+@
+
+
+<<echo=FALSE, results=hide>>=
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+pquest = paste0("Calcula la densidad para ", x1," minutos.")
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+psol = dunif(x1,a,b)
+
+
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+pquest = paste0("¿Cuál es la probabilidad de que el tiempo de compilación sea exactamente ", x1," minutos?")
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+psol = 0
+
+
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+pquest = paste0("¿Cuál es la probabilidad de que el tiempo de compilación sea a lo sumo ", x2," minutos?")
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+psol = punif(x2, a, b)
+
+
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+pquest = paste0("¿Cuál es la probabilidad de que el tiempo de compilación sea mayor o igual que ", x3," minutos?")
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+psol = 1 - punif(x3, a, b)
+
+
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+pquest = paste0("¿Cuál es la probabilidad de que el tiempo de compilación esté entre ", x4," y ", x5," minutos?")
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+psol = punif(x5, a, b) - punif(x4, a, b)
+
+
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+@
+
+
+
+<<echo=FALSE, results=hide>>=
+
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+@
+
+
+
+\begin{question}
+
+
+Una empresa de desarrollo de software ha medido el tiempo (en minutos) que tarda en compilarse una de sus aplicaciones en un servidor determinado. De acuerdo con los datos recogidos, se sabe que el tiempo de compilación sigue una \textbf{distribución uniforme} entre \Sexpr{a} y \Sexpr{b} minutos. Se define la variable aleatoria \( X \sim U(\Sexpr{a}, \Sexpr{b}) \), donde \( X \) representa el tiempo de compilación en minutos.
+
+
+
+
+
+Contesta las siguientes preguntas expresando el resultado con, al menos, 4 decimales.
+
+\begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions))
+))
+@
+\end{itemize}
+
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{Modelos continuos}
+%% \exsection{Uniforme}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

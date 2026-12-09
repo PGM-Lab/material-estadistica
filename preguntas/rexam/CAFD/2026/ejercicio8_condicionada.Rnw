@@ -1,0 +1,66 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio: Probabilidad condicionada en deportes de equipo (3 preguntas)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+set.seed(NULL)
+
+# --- Generación aleatoria de parámetros ---
+total <- sample(180:350, 1)
+A_abs <- sample(80:(total - 80), 1)        # fútbol
+B_abs <- sample(60:(total - 60), 1)        # baloncesto
+AB_abs <- sample(25:min(A_abs, B_abs), 1)  # ambos
+
+while (A_abs + B_abs - AB_abs > total) {
+  AB_abs <- sample(20:min(A_abs, B_abs), 1)
+}
+
+solutions <- rep(list(""), 3)
+
+# probabilidades
+A <- A_abs / total
+B <- B_abs / total
+AB <- AB_abs / total
+P_union <- A + B - AB
+P_noA <- 1 - A
+P_A_dado_B <- AB / B
+
+# respuestas
+solutions[1] = round(P_noA,2)
+solutions[2] = round(P_union,2)
+solutions[3] = round(P_A_dado_B,2)
+
+sol = paste(solutions, collapse="|")
+@
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Enunciado
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{question}
+
+En un grupo de \Sexpr{total} estudiantes:
+\begin{itemize}
+  \item \Sexpr{A_abs} practican fútbol.
+  \item \Sexpr{B_abs} practican baloncesto.
+  \item \Sexpr{AB_abs} practican ambos deportes.
+\end{itemize}
+
+Calcula las siguientes probabilidades (con 2 decimales):
+
+\begin{itemize}
+  \item Que un estudiante no practique fútbol: ~##ANSWER1##~
+  \item Que practique al menos uno de los dos deportes: ~##ANSWER2##~
+  \item Que practique fútbol dado que juega baloncesto: ~##ANSWER3##~
+\end{itemize}
+
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{num|num|num|}
+%% \exname{EC8_3preguntas}
+%% \exsection{probabilidad condicionada}

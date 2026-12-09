@@ -1,0 +1,106 @@
+<<echo=FALSE, results=hide>>=
+
+
+
+  ## QUESTION/ANSWER GENERATION
+  nq = 6
+  solution <- options <- rep(list(""), nq)
+  questions = list()
+  cloze_type <- as.list(rep('num',nq)) 
+  
+# Funcion masa de probabilidad
+  m = runif(4)
+  p = round( m/sum(m),2)
+  p[4] = 1-sum(p[1:3])
+  
+ 
+  x = 1:4
+  p
+
+  m = rbind(p)  
+  m
+ 
+# PREGUNTAS -----
+  ## P(X=x) ----
+  
+  
+  solution[[1]] = p[3]
+  
+  ## P(X>=x) ----
+  
+  solution[[2]] = sum(p[3:4])
+  
+  ## E[X] ----
+
+
+  
+  E_X = sum(x*p)
+  
+  
+  solution[[3]] = E_X
+  
+  
+  ## SD----
+  E_X2 = sum(x^2*p)
+  VarX = E_X2 - E_X^2
+  solution[[4]] = sqrt(VarX)
+  
+  
+  ## Esperanza propina----
+  solution[[5]] = 5+0.5*E_X
+  
+  ## Varianza propina -----
+  
+  solution[[6]] = 0.5^2*VarX
+  
+  
+  ## METAINFORMACION -----
+  options = unlist(options)
+  cloze_type = unlist(cloze_type)
+
+  sol = paste(unlist(solution), collapse = "|")
+  cloze_type = paste(cloze_type, collapse = '|')
+@
+\begin{question}
+Cada viernes por la tarde dos amigos quedan para ir al gimnasio y, al terminar su entrenamiento, acuden a un bar. 
+Cada uno de ellos tiene la costumbre de dejar una propina de 5 € más 50 céntimos por cada cerveza que pide.
+El número de cervezas que cada amigo consume tras el entrenamiento del viernes es una variable aleatoria que presenta la siguiente distribución de probabilidad:
+
+
+\begin{table}
+	\begin{tabular}{c|cccc}
+		\hline
+		\hline
+		~~~~~~~~~~X &  ~~~~~~~~~~1~~~~~~~~~~ & ~~~~~~~~~~2~~~~~~~~~~ & ~~~~~~~~~~3~~~~~~~~~~ & ~~~~~~~~~~4~~~~~~~~~~ \\\hline
+		P(X = x)  & \Sexpr{p[1]}&  \Sexpr{p[2]}&  \Sexpr{p[3]}& \Sexpr{p[4]}\\\hline
+	\end{tabular}
+\end{table}
+
+Usando al menos 4 decimales, responde a las siguientes preguntas:
+\begin{itemize}
+  \item Calcula la probabilidad de que un amigo se tome exactamente 3 cervezas en un viernes cualquiera. ~##ANSWER1##~
+  \item Calcula la probabilidad de que un amigo se tome al menos 3 cervezas en un viernes cualquiera.  ~##ANSWER2##~
+  \item ¿Cuál es el número esperado de cervezas que toma un amigo en un viernes cualquiera? ~##ANSWER3##~
+  \item ¿Cuál es la desviación típica del número de cervezas que toma un amigo en un viernes cualquiera? ~##ANSWER4##~
+  \item Calcula la propina esperada que deja un amigo en un viernes cualquiera elegido al azar. ~##ANSWER5##~
+  \item Calcula la varianza de la propina que deja un amigo en un viernes cualquiera elegido al azar. ~##ANSWER6##~
+\end{itemize}
+ 
+<<echo=FALSE, results=tex>>=
+  answerlist(options)
+@
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exsolution{\Sexpr{sol}}
+%% \exname{Variable aleatoria}
+%% \exsection{Discreta sencilla}
+%% \extol{0.001}
+%% \exextra[numwidth,logical]{6}
+

@@ -1,0 +1,443 @@
+% Descripción: Ejercicio para estadistica descritiva unidimensional. Base de datos ficticia sobre avistamiento de delfines, con varias variables: sexo, tamaño, estado, 
+
+
+<<echo=FALSE, results=hide>>=
+library(dplyr)
+library(MASS)
+
+####### FUNCIONES
+
+## DATOS
+
+# my sample ---------------
+mysample = function(x, size, replace = TRUE, prob = NULL){
+  correct = F
+  while(correct == F){
+  y = sample(x, size, replace = replace, prob = prob)
+  tb = table(y)
+    if(!any(duplicated(tb)) & length(x)==length(unique(y))){
+      correct = T
+    }
+  }
+y
+}
+
+  scaleInterval = function(x, a, b){
+    ((x-min(x))/(max(x)-min(x))*(b-a))+a
+  }
+# create data frame ---------------
+create_table <- function() {
+  p1 = runif(1, 0.35, 0.5)
+  p2 = runif(1, 0.35, 0.5)
+  p3 = 1-p1-p2
+  sexo = factor(mysample(1:3, n, replace = T, prob = c(p1,p2,p3)), labels = c('Hembra', 'Macho',"Sin determinar"))
+  
+  p1 = runif(1, 0.2, 0.4)
+  p2 = runif(1, 0.35, 0.55)
+  p3 = 1-p1-p2
+  edad = factor(mysample(1:3, n, replace = T, prob = c(p1, p2, p3)), labels = c('Juvenil', 'Adulto', 'Senior'))
+ 
+  
+  p1 = runif(1, 0.35, 0.6)
+  p2 = runif(1, 0.2, 0.3)
+  p3 = 1-p1-p2
+  especie = factor(mysample(1:3, n, replace = T, prob = c(p1, p2, p3)), labels = c('Caretta caretta', 'Chelonia mydas', 'Dermochelys coriacea'))
+  
+  # crear variables continuas para cada valor de edad
+  # matriz correlaciones
+  R = matrix(c(1, 0.8, 0.7, 0.8, 1, 0.7, 0.7, 0.7, 1), ncol = 3)
+  n1 = table(edad) 
+  df1 = as.data.frame(mvrnorm(n=n1[1], mu=rep(0, ncol(R)), Sigma=R, empirical=TRUE))
+  df2 = as.data.frame(mvrnorm(n=sum(n1[2:3]), mu=rep(0, ncol(R)), Sigma=R, empirical=TRUE))
+  # JUVENILES
+  minLon = runif(1, 15,30)
+  maxLon = runif(1, 100, 140)
+  minP = runif(1, 50, 70)
+  maxP = runif(1, 80, 105)
+  minAn = runif(1,14, 30)
+  maxAn = runif(1, 50, 70)
+  
+  lonJ = round(scaleInterval(df1$V1, minLon, maxLon),1)
+  pesoJ = round(scaleInterval(df1$V2, minP, maxP),1)
+  ancJ = round(scaleInterval(df1$V3, minAn, maxAn),1)
+  
+  # ADULTOS / SENIOR
+  minLon = runif(1,55, 75)
+  maxLon = runif(1, 130, 170)
+  minP = runif(1,70, 80)
+  maxP = runif(1, 100, 130)
+  minAn = runif(1,40, 50)
+  maxAn = runif(1,65,80)
+  
+  lonA = round(scaleInterval(df2$V1, minLon, maxLon),1)
+  pesoA = round(scaleInterval(df2$V2, minP, maxP),1)
+  ancA = round(scaleInterval(df2$V3, minAn, maxAn),1)
+
+  df = data.frame(Sexo = sexo, Edad = edad, Especie = especie)
+  df[which(df$Edad== "Juvenil"),c("Longitud", "Peso", "Anchura")] = c(lonJ, pesoJ, ancJ)
+  df[which(df$Edad== "Adulto"|df$Edad=="Senior"),c("Longitud", "Peso", "Anchura")] = c(lonA, pesoA, ancA)
+  
+# 
+#   longitud=round(rnorm(n, 185, 75))
+#  longitud=ifelse(longitud<100, 115, longitud)
+#  longitud=ifelse(longitud>230, 224, longitud)
+#  peso =round(rnorm(n, 85, 25))
+# peso =ifelse(peso<65,70,peso)
+# peso =ifelse(peso>115,110,peso)
+# anchura=round(rnorm(n, 80, 25))
+# anchura=ifelse(anchura<60, 65, anchura)
+# df = data.frame(sexo, edad, longitud,peso,anchura)
+#   colnames(df) = c('Sexo', 'Edad', 'Longitud', 'Peso', 'Anchura')
+  df
+}
+
+
+
+# get questions for cuantiles --------
+question_quantile = function(m2, s = 1, k = NULL, p = NULL){
+  if(is.null(p)){
+    p <- sample(10:40, 1);p # buscamos el cuantil de probabilidad p
+  }
+  
+  if(is.null(k)){
+    k = sample(1:2,1) # elegir una variable aleatoriamente
+  }
+  
+  v2 = m2[,k]
+
+  # Cola IZQUIERDA
+  # s = sample(1:2,1)
+  if(s == 1){ # cola izquierda (valor máximo para considerarse del p% más pequeño)
+    
+    a1 = paste0("¿Cuál es la longitud máxima del ",p,"\\\\% de los ejemplares más pequeños?")
+    
+    a2 = paste0("¿Cuál es el peso máximo del ",p,"\\\\% de los ejemplares más ligeros?")
+    
+    a3 = paste0("¿Cuál es el ancho máximo del ",p,"\\\\% de los ejemplares más estrechos?")
+    
+    q2 = c(a1, a2, a3)[k]
+    
+    sol = unname(quantile(v2, probs = p/100))
+    
+  }else{# cola derecha (valor mínimo del p% más grande)
+    
+    a1 = paste0("¿Cuál es la longitud mínima del ",p,"\\\\% de los ejemplares más grandes?")
+    
+    a2 = paste0("¿Cuál es el peso mínimo del ",p,"\\\\% de los ejemplares más pesados?")
+    
+    a3 = paste0("¿Cuál es el ancho mínimo del ",p,"\\\\% de los ejemplares más anchos?")
+    
+    q2 = c(a1, a2, a3)[k]
+    
+    sol = unname(quantile(v2, probs = (100-p)/100)) # Si se hace la práctica con SPSS poner al final: type = 6
+  }
+  
+  return(list(question = q2, solution = sol, percentil = p))
+}
+
+
+
+
+##### CREAR MATRIZ DE DATOS
+
+n = sample(90:130,1)
+m <- create_table()
+
+summary(m)
+# Formato SPSS:
+#haven::write_sav(m, "pesos.sav")
+#summary(m)
+
+# Formato CSV:
+
+write.table(m, "tortugas.xls")
+summary(m)
+
+###### RESULTADOS:
+ans = as.list(rep("", 17)) 
+solutions <- explanations <- rep(list(""), 17)
+
+
+
+###### PREGUNTAS 
+
+# Tabla de frecuencias ----
+
+# Elegir variable categorica al azar
+k1 = sample(1:3, 1) 
+  #ni
+  tabla=table(m[,k1])
+  s1 = unname(tabla[1])
+  s2 = unname(tabla[2])
+  s3 = unname(tabla[3])
+
+  solutions[[1]] = s1
+  solutions[[2]] = s2
+  solutions[[3]] = s3
+
+  #fi
+
+  solutions[[4]] = s1/n
+  solutions[[5]] = s2/n
+  solutions[[6]] = s3/n
+
+  pfreq = colnames(m)[k1]
+  labfreq = levels(m[,k1])
+  
+## Preguntas de la tabla-------- 
+  
+  #Elegir categoría
+  k = sample(1:3,1)
+  pfreq2 = names(tabla[k])
+  
+  # paste0("Según la tabla anterior, ¿cuántos individuos identificados como ",pfreq2, " han varado en Almería este último año? ")
+  solutions[[7]] = unname(tabla[k]) # nº individuos de cierta caracteristica varados
+  
+  # paste0("Según los datos anteriores, ¿qué porcentaje de ejemplares identificados como '",pfreq2, "' han aparecido varados?")
+  k = sample(setdiff(1:3,k),1)
+  pfreq3 = names(tabla[k])
+  solutions[[8]] = (unname(tabla[k])/n)*100 # Porcentaje 
+
+
+# AGRUPAR VARIABLE EN INTERVALOS -----
+## Agrupa la variable AL AZAR en 4 intervalos
+  
+   m1 = m[,4:6] # las dos cuantitativas
+  km = sample(1:3,1) # elegir una variable aleatoriamente
+  v1 = m1[,km]
+  
+  q1 = c("Longitud","Peso","Anchura")[km]
+  
+  v1b = data.frame(table(cut(v1,breaks=4, include.lowest = T, right = T)))
+  s15 = v1b[1,2]
+  
+  solutions[[9]]= s15
+  
+  
+# MODA  ----
+  if(k1 == 3){
+    k2 = sample(setdiff(1:3, k1),1)
+  }else{
+    k2 = 3
+  }
+  
+  s16 = which.max(table(m[,k2])) # obtener moda
+  labels = names(table(m[,k2]))
+  op2 = labels
+  
+  pmoda = colnames(m)[k2]
+    
+  sol16 = rep(0, length(op2)) # generar vector de resultados
+  sol16[s16] = 1
+  solutions[[10]] = paste0(sol16, collapse = '')
+  
+  ans[[10]] = labels
+    
+    
+    
+  ## Pregunta sobre cuantiles 
+  
+  m2 =m[,4:6]
+  
+  k = sample(1:3, 1) # variable al azar
+  s = sample(1:2, 1)
+  res_q2 = question_quantile(m2, s = s, k = k, p = NULL)
+  
+  q2 = res_q2$question
+  solutions[[11]] = res_q2$solution
+
+# CUANTILES II----
+  k = sample(setdiff(1:3,k), 1) # una variable, excluyendo la que ya ha salido antes
+  s = setdiff(1:2,s) # el lado que no ha salido antes
+  
+  res_q3 = question_quantile(m2, s = s, k = k, p = NULL)
+  q3 = res_q3$question
+  solutions[[12]] = res_q3$solution
+
+  
+  
+  ## Estadisticos de una variable
+  
+   m1 = m[,4:6] 
+  kmd = sample(setdiff(1:3,km), 1) # elegir una variable aleatoriamente distinta a la de la media
+  v3 = m1[,kmd]
+  
+  q4 = c("Longitud","Peso","Anchura")[kmd]
+  
+  rg =function(x){max(x)-min(x)}
+  
+  solutions[[13]] = mean(v3)
+  solutions[[14]] = median(v3)
+  solutions[[15]] = rg(v3)
+  solutions[[16]] = sd(v3)
+
+  
+  
+  # Qué sexo tiene el peso más homogeneo?
+  
+  # COEFICIENTE DE VARIACION -----
+
+machos = m[m$Sexo == "Macho",]
+hembras = m[m$Sexo == "Hembra",]
+
+cv = function(x){sd(x)/abs(mean(x))}
+
+CV = c(cv(machos$Peso),cv(hembras$Peso))
+sol5 = c(0,0)
+sol5[which.min(CV)] = 1
+op5 = c("Machos", "Hembras")
+
+sol5 = paste0(sol5, collapse = '')
+solutions[[17]] = sol5
+ans[[17]] = op5
+  
+
+# BOXPLOT ----
+k = sample(4:6,1) # elegir una variable cuantitativa
+v = sort(sample(1:3,2)) # categoria variable Edad
+boxplotCat = paste(c("juveniles", "adultos", "senior")[v], collapse = " y ")
+lev = levels(m$Edad)[v]
+x = m[which(m$Edad==lev[1]),k]
+y = m[which(m$Edad==lev[2]),k]
+
+qbp0 = paste0("Representa el diagrama de cajas y bigotes de la variable ", colnames(m)[k], " para comparar los ejemplares ", boxplotCat, ". ")
+qbp1 = c("¿Alguna distribución contiene valores atípicos?", 
+         "¿Se podría decir que el sesgo de ambas distribuciones es, aproximadamente, similar?", 
+         "¿Se podría decir que la variabilidad del 50\\\\% central de ambas distribuciones es, aproximadamente, similar?")
+k1 = sample(1:3, 1) # elegir pregunta sobre el gráfico
+q5 = paste0(qbp0, qbp1[k1])
+
+op6 = c('Sí', 'No')
+
+ans[[18]] = op6
+sol6 = c(0,0)
+
+
+
+if(k1 == 1){
+  bplot = boxplot(x,y)
+  if(length(bplot$out)>0){# Si TRUE, hay valores atipicos
+    sol6[1] = 1
+  }else{
+    sol6[2] = 1
+  }
+}else if(k1 ==2){
+  
+  SK <- function(x) diff(diff(fivenum(x)[2:4]))/diff(fivenum(x)[c(2, 4)])
+  
+ SK_x <- ifelse(abs(SK(x)) < 0.2, "symmetric", ifelse(SK(x) >= 0.2, "right-skewed", "left-skewed"))
+ SK_y <- ifelse(abs(SK(y)) < 0.2, "symmetric", ifelse(SK(y) >= 0.2, "right-skewed", "left-skewed"))
+
+ if(SK_x == SK_y){# Si TRUE, sesgo similar
+    sol6[1] = 1
+ }else{
+    sol6[2] = 1
+  }
+}else{
+  if(IQR(x)/IQR(y) <= 1.5 & IQR(y)/IQR(x)<= 1.5){# Si TRUE, variabilidad similar
+    sol6[1] = 1
+  }else{
+    sol6[2] = 1
+  } 
+}
+
+sol6 = paste0(sol6, collapse = '')
+solutions[[18]] = sol6
+
+
+sol = paste(solutions, collapse = '|')
+ans
+options = unlist(ans)
+
+@
+
+
+
+
+
+
+
+\begin{question}
+
+Se estudia el varamiento de 3 especies de tortugas en la provincia de Almería durante un año, registrando las siguientes variables:
+% Se estudia la presencia de delfín común (\textit{Delphinus delphis}) en los varamientos de la provincia de Almería durante un año, registrando las siguientes variables: 
+
+\begin{itemize}
+\item \textbf{Sexo}, codificada como "Macho", "Hembra" o "Sin determinar".
+\item \textbf{Edad}, codificada como "Adulto", "Juvenil" o "Senior".
+\item \textbf{Especie}, codificada como \textit{Caretta caretta} (tortuga boba), \textit{Chelonia mydas} (tortuga verde) o \textit{Dermochelys coriacea} (tortuga laúd).
+\item \textbf{Longitud} total del animal, en cm.
+\item \textbf{Peso} total del animal, en kg.
+\item \textbf{Anchura} del animal, en cm.
+\end{itemize}
+
+
+Los datos se encuentran en el archivo \url{tortugas.xls}. A partir de estos datos, responde a las siguientes preguntas con, al menos, dos decimales en las preguntas de tipo numérico. % (Los datos proporcionados son ficticios):
+
+
+\begin{itemize}
+
+\item Completa la siguiente tabla de frecuencias absolutas ($n_i$) y relativas ($f_i$) de la variable \Sexpr{pfreq}:
+ 
+\begin{tabular}{|r|l|l|}
+  \hline
+   $x_i$ & $n_i$ & $f_i$ \\  
+   \hline
+ \Sexpr{labfreq[1]}  &~##ANSWER1##~ & ~##ANSWER4##~ \\
+\hline
+   \Sexpr{labfreq[2]}  &~##ANSWER2##~ &~##ANSWER5##~\\
+\hline
+   \Sexpr{labfreq[3]}  &~##ANSWER3##~ &~##ANSWER6##~  \\
+ \hline
+  \end{tabular}
+
+\item Según la tabla anterior, ¿cuántos individuos identificados como '\Sexpr{pfreq2}' han varado en Almería este último año? ~##ANSWER7##~
+\item Según los datos anteriores, ¿qué porcentaje de ejemplares identificados como '\Sexpr{pfreq3}' han aparecido varados? ~##ANSWER8##~
+
+\item Agrupa la variable \Sexpr{q1} en 4 intervalos de igual amplitud y cerrados por la derecha (con el primer intervalo cerrado por la izquierda también). ¿Cuántos ejemplares hay en el primer intervalo? ~##ANSWER9##~
+
+\item En cuanto a la variable \Sexpr{pmoda}, realiza el gráfico más apropiado y determina cuál es la categoría más común. ~##ANSWER10##~
+
+
+\item \Sexpr{q2} ~##ANSWER11##~ 
+\item \Sexpr{q3} ~##ANSWER12##~
+
+\item Para la variable \Sexpr{q4}, calcula los siguientes estadísticos descriptivos: 
+
+  \begin{tabular}{rl}
+  &\\
+  Media:        & ~##ANSWER13##~     \\ 
+  \hline
+  Mediana:        & ~##ANSWER14##~    \\
+  \hline
+  Rango:        & ~##ANSWER15##~    \\
+  \hline
+  Desviación típica:        & ~##ANSWER16##~    \\
+  \hline
+  \end{tabular}
+
+
+\item Si diferenciamos los ejemplares por sexo (macho o hembra), ¿cuál tiene la variable Peso más homogénea?: ~##ANSWER17##~ 
+\item \Sexpr{q5} ~##ANSWER18##~
+
+\end{itemize}
+
+
+<<echo=FALSE, results=tex>>=
+  #answerlist(c(rep("",9), labels, rep("",6))) 
+answerlist(options)
+@
+
+\end{question}
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{num|num|num|num|num|num|num|num|num|schoice|num|num|num|num|num|num|schoice|schoice}
+%% \exname{TCyAD_Autoevaluacion1}
+%% \exsection{Tortuga}
+%% \exextra[numwidth,logical]{6}

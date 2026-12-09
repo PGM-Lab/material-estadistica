@@ -1,0 +1,39 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio 1: Distribución normal en atletismo (tiempo en 100 m)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+set.seed(NULL)
+mu1 <- round(runif(1, 10.0, 12.0), 2)     # media en segundos
+sigma1 <- round(runif(1, 0.2, 0.5), 2)    # desviación estándar
+x1 <- round(runif(1, 9.5, 12.5), 2)
+xa1 <- round(runif(1, 9.5, 12.5), 2)
+
+P_exacta1 <- dnorm(x1, mean=mu1, sd=sigma1)
+P_menor_x1 <- pnorm(xa1, mean=mu1, sd=sigma1)
+esperanza1 <- mu1
+
+sol1_1 <- formatC(round(P_exacta1, 5), format='f', digits=5)
+sol1_2 <- formatC(round(P_menor_x1, 4), format='f', digits=4)
+sol1_3 <- formatC(round(esperanza1, 2), format='f', digits=2)
+sol1 <- paste(sol1_1, sol1_2, sol1_3, sep='|')
+@
+
+\begin{question}
+Los tiempos en una carrera de 100 metros lisos se distribuyen normalmente con una media de \Sexpr{mu1} segundos y una desviación estándar de \Sexpr{sigma1}. Calcula:
+
+\begin{enumerate}
+  \item El valor de la función de densidad para un atleta que tarda \Sexpr{x1} segundos. ~##ANSWER1##~
+  \item La probabilidad de que un atleta termine antes de \Sexpr{xa1} segundos. ~##ANSWER2##~
+  \item ¿Cuál es el tiempo medio esperado de la prueba? ~##ANSWER3##~
+\end{enumerate}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol1}}
+%% \extol{0.001}
+%% \exclozetype{num|num|num|}
+%% \exname{EN1}
+%% \exsection{probabilidad}

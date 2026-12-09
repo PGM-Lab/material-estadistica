@@ -1,0 +1,101 @@
+<<echo=FALSE, results=hide>>=
+## DATA GENERATION
+
+# my sample ---------------
+mysample = function(x, size, replace = TRUE, prob = NULL){
+  correct = F
+  while(correct == F){
+  y = sample(x, size, replace = replace, prob = prob)
+  tb = table(y)
+    if(!any(duplicated(tb)) & length(x)==length(unique(y))){
+      correct = T
+    }
+  }
+y
+}
+
+
+# create data  ---------------
+n = sample(120:180,1)
+labels = c("Rojo", "Azul", "Verde", "Amarillo", "Negro")
+prob = sample(c(0.4, 0.2, 0.25, 0.1, 0.05), 5)
+color = factor(mysample(1:5, n, prob = prob, replace = T), 
+                labels = labels)
+
+# Desordenar
+labels = sample(labels, 5)
+color = factor(color, levels = labels)
+table(color)
+
+## QUESTION/ANSWER GENERATION
+solutions <- rep(list(""), 7)
+
+# FRECUENCIAS ABSOLUTAS (para mostrar)
+ni = unname(table(color))
+
+# FRECIENCIAS RELATIVAS ----
+fi = round(ni/n, 4)
+solutions[1:5] = fi
+
+# MODA ----
+
+  op1 = labels # guardar niveles de la variable elegida (opciones de respuesta)
+  s1 = which.max(table(color)) # obtener moda
+  
+  sol1 = rep(0, length(op1)) # generar vector de resultados
+  sol1[s1] = 1
+  
+  solutions[[6]] = paste0(sol1, collapse = '')
+
+
+# TIENE SENTIDO CALCULAR FRECUENCIAS ACUMULADAS -----
+  solutions[[7]] = "01" # Si/No
+  
+# ÚLTIMA FRECUENCIA ABSOLUTA ----
+  n-sum(ni[1:4])
+  solutions[[8]] = ni[5]
+  
+sol = paste(solutions, collapse = '|')
+@
+
+\begin{question}
+El analista de marketing de una conocida marca de moda deportiva desea analizar la preferencia de color de sus clientes para lanzar la campaña de la siguiente temporada. Para ello, realiza una encuesta sobre una muestra de \Sexpr{n} clientes y obtiene la siguiente tabla de frecuencias absolutas. Se pide completar la tabla de frecuencias absolutas y calcular las frecuencias relativas correspondientes, introduciendo todas las respuestas numéricas con al menos 4 decimales.
+
+  \begin{tabular}{|c|ccccc|}
+  \hline
+                     & \Sexpr{labels[1]}    & \Sexpr{labels[2]} & \Sexpr{labels[3]} & \Sexpr{labels[4]} & \Sexpr{labels[5]} \\ \hline
+    $n_i$ & \Sexpr{ni[1]}    & \Sexpr{ni[2]} & \Sexpr{ni[3]} & \Sexpr{ni[4]} & ~##ANSWER8##~ \\
+  $f_i$        & ~##ANSWER1##~ & ~##ANSWER2##~  & ~##ANSWER3##~ & ~##ANSWER4##~ & ~##ANSWER5##~    \\ 
+
+  \hline
+  \end{tabular}
+  
+  
+
+\begin{itemize}
+\item ¿Tendría sentido calcular frecuencias acumuladas?: ~##ANSWER7##~
+\item ¿Qué color es el más frecuente?: ~##ANSWER6##~
+\end{itemize}
+
+
+
+
+
+<<echo=FALSE, results=tex>>=
+ 
+  answerlist(c(rep("",5), op1, c('Sí', 'No')))
+@
+
+
+
+\end{question}
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.001}
+%% \exclozetype{num|num|num|num|num|schoice|schoice|num}
+%% \exname{EC1}
+%% \exsection{Frecuencias}

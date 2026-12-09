@@ -1,0 +1,86 @@
+% Descripción de la actividad: distribución exponencial, sencilla.
+
+<<echo=FALSE, results=hide>>=
+### Distribución binomial
+mu = sample(0:15,1)
+sd = sample(c(1,2,4,5,10), 1)
+
+tau = 1/sd^2
+p = mu # parámetro "desconocido" (mu)
+seed = sample(1:1000, 1)
+set.seed(seed)
+
+x = rnorm(1000, mu, sd)
+
+## A priori de p
+mu0 = sample(0:10, 1) 
+tau0 = sample(c(0.1, 0.5, 1, 2), 1) 
+
+## A posteriori de p
+media = Vectorize(function(n, mu0, tau0){(tau0*mu0 + n*tau*mean(x[1:n]))/(tau0+n*tau)})
+prec = Vectorize(function(n, tau0){tau0 + n*tau})
+
+n = c(5, 10, 50, 100, 1000)
+mu_pos = media(n, mu0, tau0)
+tau_pos = prec(n, tau0)  
+
+sqrt(1/tau_pos)
+
+m = rbind(mu_pos, tau_pos)
+
+
+tb = matrix(paste0( '##ANSWER',1:10,'##'),nrow = 2)
+colnames(tb) = paste0("n = ", n)
+rownames(tb) = c("$\\mu$", "$\\tau$")
+tb
+
+sol = paste(m, collapse = '|')
+
+cloze_type = rep('num', 10)
+cloze_type = paste(cloze_type, collapse = '|')
+@
+
+
+
+
+\begin{question}
+
+
+Genera una muestra de tamaño $n = \Sexpr{length(x)}$ a partir de la distribución $N(\mu,\tau)$, con $\mu = \Sexpr{p}$, $\tau = \Sexpr{tau}$ y semilla $s = \Sexpr{seed}$.
+Obtén la distribución a posteriori del parámetro $\mu$ para los primeros 5, 10, 50, 100 y 1000 datos de la muestra, suponiendo una distribución a priori $\mu\sim N(\mu_0, \tau_0)$, con $\mu_0 =\Sexpr{mu0}$ y $\tau_0 = \Sexpr{tau0}$. Utiliza al menos 3 decimales.
+
+
+<<echo=FALSE, results = tex>>= 
+# m = cbind(1:4,tb)
+# colnames(m)[1] = 'xi' 
+# colnames(m) = paste('~~~',colnames(m))
+# print(xtable(m,align = rep('c', 6)), sanitize.text.function = function(x){x},include.rownames = F)
+print(xtable(tb), sanitize.text.function = function(x){x})
+@
+
+Representa en una misma gráfica la distribución a priori y las diferentes distribuciones a posteriori, incluyendo una leyenda.
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.001}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{P1}
+%% \exsection{conjugadas_normal_mu}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

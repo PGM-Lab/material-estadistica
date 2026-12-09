@@ -1,0 +1,80 @@
+% Descripción de la actividad: distribución exponencial, sencilla.
+
+<<echo=FALSE, results=hide>>=
+### Distribución binomial
+p = sample(seq(0.2, 0.8, by = 0.05), 1) # parámetro "desconocido"
+seed = sample(1:1000, 1)
+set.seed(seed)
+x = rbinom(1000, 1, p)
+
+## A priori de p
+a = sample(1:5, 1) 
+b = sample(1:5, 1) 
+
+
+## A posteriori de p
+alfa = Vectorize(function(n, alfa0){alfa0 + sum(x[1:n])})
+beta = Vectorize(function(n, beta0){beta0 + n-sum(x[1:n])})
+
+n = c(5, 10, 50, 100, 1000)
+alfa_pos = alfa(n, a)
+beta_pos = beta(n, b)  
+
+m = rbind(alfa_pos, beta_pos)
+
+
+tb = matrix(paste0( '##ANSWER',1:10,'##'),nrow = 2)
+colnames(tb) = paste0("n = ", n)
+rownames(tb) = c("$\\alpha$", "$\\beta$")
+tb
+
+sol = paste(m, collapse = '|')
+
+cloze_type = rep('num', 10)
+cloze_type = paste(cloze_type, collapse = '|')
+@
+
+
+
+
+\begin{question}
+
+%Sea una muestra $X_1, X_2, \dots, X_{n} \sim B(1, \theta)$, con $n = \Sexpr{length(x)}$ y $\theta = \Sexpr{p}$. 
+Genera una muestra de tamaño $n = \Sexpr{length(x)}$ a partir de la distribución $Bin(1,\theta)$, con $\theta = \Sexpr{p}$ y semilla $s = \Sexpr{seed}$.
+Obtén la distribución a posteriori del parámetro $\theta$ para los primeros 5, 10, 50, 100 y 1000 datos de la muestra, suponiendo una distribución a priori $\theta\sim Be(\Sexpr{a}, \Sexpr{b})$.
+
+
+<<echo=FALSE, results = tex>>= 
+# m = cbind(1:4,tb)
+# colnames(m)[1] = 'xi' 
+# colnames(m) = paste('~~~',colnames(m))
+# print(xtable(m,align = rep('c', 6)), sanitize.text.function = function(x){x},include.rownames = F)
+print(xtable(tb), sanitize.text.function = function(x){x})
+@
+
+Representa en una misma gráfica la distribución a priori y las diferentes distribuciones a posteriori, incluyendo una leyenda.
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.001}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{P1}
+%% \exsection{conjugadas_binomial}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

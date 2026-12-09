@@ -1,0 +1,457 @@
+<<echo=FALSE, results=hide>>=
+
+
+# create data frame ---------------
+  
+  #  \textbf{Provincia}, codificada como "Almería", "Granada" o "Málaga", representa la ubicación geográfica del punto de muestreo.
+#  \textbf{Densidad 2012}, representa la densidad de las praderas (número de haces por metro cuadrado) en el año 2012.
+# \textbf{Densidad 2022}, representa la densidad de las praderas (número de haces por metro cuadrado) en el año 2022.
+# \textbf{Mata viva}, representa el porcentaje de mata viva dentro de la pradera.
+# \textbf{Floración}, codificada como 0 si no se ha observado floración en la pradera, y 1 si sí se ha observado.
+# \textbf{Fondo}, codificada como "Rocoso" o "Arenoso", representa el tipo de sustrato en el que se encuentra la pradera.
+create_table <- function() {
+  # para cada provincia, obtener una muestra
+  ni = sample(25:40,3)
+  Provincia = rep(c('Almería', 'Granada', 'Málaga'), ni)
+  
+  n<<-sum(ni)
+  
+  # FONDO MARINO
+  f1 = sample(c('Rocoso', 'Arenoso'), ni[1], replace = T, prob = c(0.3, 0.7))
+  f2 = sample(c('Rocoso', 'Arenoso'), ni[2], replace = T, prob = c(0.5, 0.5))
+  f3 = sample(c('Rocoso', 'Arenoso'), ni[3], replace = T, prob = c(0.7, 0.3))
+  Fondo = c(f1, f2, f3)
+  
+  # DENSIDAD: media y varianza
+  m = round(runif(3, 0.2, 0.7)*1000)
+  mu = sample(m, 3, replace = T)
+  s = mu/10
+  # Densidad de haces en 2012
+  x1 = rnorm(ni[1], mean = mu[1], sd = s[1])
+  x2 = rnorm(ni[2], mean = mu[2], sd = s[2])
+  x3 = rnorm(ni[3], mean = mu[3], sd = s[3])
+  # Densidad de haces en 2022
+  sdev = rep(s,ni)
+  k = sample(c(0,0,1,-1),1)
+  
+  X = c(x1, x2, x3)
+  Y = X+k*sdev+rnorm(n, sd = mean(sdev)*1.5)
+  
+  Densidad2012 = round(X,1)
+  Densidad2022 = round(Y,1)
+  
+
+  # FLORACION
+  p = sample(2:9/10, 3)
+  px = sample(p, 3, replace = T)
+  f1 = sample(c(0, 1), size = ni[1], prob = c(px[1], 1-px[1]), replace = T)
+  f2 = sample(c(0, 1), size = ni[2], prob = c(px[2], 1-px[2]), replace = T)
+  f3 = sample(c(0, 1), size = ni[3], prob = c(px[3], 1-px[3]), replace = T)
+  
+  Floracion = c(f1, f2, f3)
+  Floracion
+  
+  
+  # MATA VIVA
+  m = round(runif(3, 0.3, 0.9)*100)
+  mu = sample(m, 3, replace = T)
+  s = mu/10
+  # Densidad de haces en 2012
+  x1 = rnorm(ni[1], mean = mu[1], sd = s[1])
+  x2 = rnorm(ni[2], mean = mu[2], sd = s[2])
+  x3 = rnorm(ni[3], mean = mu[3], sd = s[3])
+  MV = c(x1, x2, x3)
+  MV = ifelse(MV<0, 0, MV)
+  MV = ifelse(MV>100, 100, MV)
+  MV = round(MV, 1)
+  
+
+  df = data.frame(Provincia = Provincia, Fondo = Fondo, Densidad_2012 = Densidad2012, Densidad_2022 = Densidad2022, Floracion = Floracion, Mata_viva = MV)
+
+  
+
+  df
+  
+}
+
+
+
+
+##### CREAR MATRIZ DE DATOS y DICCIONARIO ----
+
+det = F
+while (det == F) {
+  m <- create_table()
+
+
+  ## comprobacion 1---
+  x = table( m$Provincia, m$Floracion)
+  x = x[,c(2:1)]
+  ptest = prop.test(x)
+  
+  
+  pval = ptest$p.value
+  
+  pwise = pairwise.prop.test(x)$p.value
+  
+  id = which(pwise<0.05)
+  id = ifelse(id==4, 3,id)
+  
+
+  if((pval<0.05 & length(id)>0)|pval>0.05){
+    
+    ## comprobacion 2---
+    kw = kruskal.test(Densidad_2022~Provincia, data = m)
+
+    pval = kw$p.value
+    pwise = pairwise.prop.test(x)$p.value
+  
+    id = which(pwise<0.05)
+    id = ifelse(id==4, 3,id)
+    
+    if((pval<0.05 & length(id)>0)|pval>0.05){
+      det = T
+    }
+  
+  }
+  
+
+
+  
+}
+
+
+# Formato CSV:
+
+write.table(m, "Posidonia.xls")
+
+dic = data.frame(Var = c('Provincia' ,'Fondo' ,'Densidad de 2012' ,'Densidad de 2022' ,'Floración' ,'Porcentaje de mata viva'),
+                 var = c('provincia' ,'fondo' ,'densidad de las praderas de 2012' ,'densidad de las praderas de 2022' ,'floración' ,'porcentaje de mata viva'),
+                 articulo = c('la', 'el', 'la', 'la', 'la', 'el'),
+                 determinante = c('de la', 'del', 'de la', 'de la', 'de la', 'del'),
+                 ardet = c('a la', 'al', 'a la', 'a la', 'a la', 'al'))
+
+
+###### RESULTADOS:
+nq = 14
+solutions <- options <- rep(list(""), nq)
+questions = list()
+cloze_type <- as.list(rep('num',nq))
+
+###### PREGUNTAS 
+
+# 1 muestra ----
+# ¿Podemos afirmar que el porcentaje mediano de mata viva de las praderas es de xxx?
+# Elegir variable cuantitativa al azar
+k = sample(1:2, 1)
+x = m$Mata_viva
+mu = round(mean(x)) + sample(c(-2:5),1)
+
+
+questions[[1]] = paste0('Suponiendo que los datos no siguen una distribución normal, realiza un contraste de hipótesis apropiado para tratar de concluir si el porcentaje mediano de mata viva de las praderas de Posidonia es ',c('superior al ', 'inferior al ')[k],mu, '\\\\%, a un nivel de significación del 5\\\\%.')
+
+## Plantear Hipotesis ----
+
+hipotesis = c(paste0('$H_0: \\eta \\leq ',mu,'$ y $H_1: \\eta > ',mu,'$'),
+              paste0('$H_0: \\eta \\geq ',mu,'$ y $H_1: \\eta < ',mu,'$'),
+              paste0('$H_0: \\eta = ',mu,'$ y $H_1: \\eta \\neq ',mu,'$'),
+              paste0('$H_0: \\eta \\neq ',mu,'$ y $H_1: \\eta = ',mu,'$'),
+              paste0('$H_0: \\eta < ',mu,'$ y $H_1: \\eta \\geq ',mu,'$'),
+              paste0('$H_0: \\eta > ',mu,'$ y $H_1: \\eta \\leq ',mu,'$'))
+
+sol = c(0,0,0,0,0,0)
+sol[k] = 1
+s = sample(5:6, 1)
+H = c(hipotesis[c(1:3,s)])
+sol = sol[c(1:3,s)]
+s = sample(1:4)
+
+options[[1]] = H[s]
+solutions[[1]] = paste(sol[s], collapse = '')
+cloze_type[[1]] = 'schoice'
+
+
+## Contraste apropiado ----
+contraste = c('Prueba t para una muestra',
+              'Prueba de Wilcoxon para una muestra',
+              'Prueba de Wilcoxon para dos muestras emparejadas',
+              'Prueba de Kruskal-Wallis',
+              'Prueba $\\chi^2$ de independencia')
+
+s = sample(1:5)
+sol = c(0,1,0,0,0)
+options[[2]] = contraste[s]
+solutions[[2]] = paste(sol[s], collapse = '')
+cloze_type[[2]] = 'schoice'
+
+
+## Estadistico del test----
+ttest = wilcox.test(x, mu = mu, alternative = c('g', 'l')[k])
+est = ttest$statistic
+
+solutions[[3]] = unname(est)
+
+## P-valor ----
+pval = ttest$p.value
+solutions[[4]] = pval
+
+## Conclusion----
+
+conclusion = c(paste0('Rechazar $H_0$, puesto que $p-valor < \\alpha$. Por tanto, se puede afirmar que el porcentaje mediano de matas vivas es ',c('superior al ','inferior al ')[k],mu, '\\%, a un nivel de significación del 5\\%.'),
+               paste0('No rechazar $H_0$, puesto que $p-valor \\geq \\alpha$. Por tanto, es aceptable suponer que el porcentaje mediano de matas vivas es ', c('a lo sumo del ','de al menos el ')[k], mu, '\\%, a un nivel de significación del 5\\%.'),
+               paste0('Rechazar $H_0$, puesto que $p-valor \\geq \\alpha$. Por tanto, es aceptable suponer que el porcentaje mediano de matas vivas es ', c('a lo sumo del ','de al menos el ')[k], mu, '\\%, a un nivel de significación del 5\\%.'),
+               paste0('No rechazar $H_0$, puesto que $p-valor < \\alpha$. Por tanto, se puede afirmar que el porcentaje mediano de matas vivas es ',c('superior al ','inferior al ')[k],mu, '\\%, a un nivel de significación del 5\\%.'))
+
+s = sample(1:4)
+
+options[[5]] = conclusion[s]
+solutions[[5]] = ifelse(pval>=0.05, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+cloze_type[[5]] = 'schoice'
+
+
+
+# 2 muestras emparejadas-----
+
+# Elegir variable cuantitativa al azar
+
+x = m$Densidad_2012
+y = m$Densidad_2022
+
+
+
+questions[[2]] = paste0('Suponiendo que los datos no siguen una distribución normal, contrasta si existen diferencias estadísticamente significativas en la densidad de las praderas entre los años 2012 y 2022, a un nivel de significación del 5\\\\%.')
+
+## Hipotesis -----
+questions[[3]] = paste0('Si llamamos X ',dic$ardet[3], ' ',dic$var[3], ', e Y ',dic$ardet[4], ' ',dic$var[4], ', plantea las hipótesis del contraste')
+hipotesis = c(paste0('$H_0: P(X>Y) = P(Y>X)$ y $H_1: P(X>Y) \\neq P(Y>X)$'),
+              paste0('$H_0: P(X>Y) \\leq P(Y>X)$ y $H_1: P(X>Y) > P(Y>X)$'),
+              paste0('$H_0: P(X>Y) \\geq P(Y>X)$ y $H_1: P(X>Y) < P(Y>X)$'),
+              paste0('$H_0: P(X>Y) \\neq P(Y>X)$ y $H_1: P(X>Y) = P(Y>X)$'),
+              paste0('$H_0: P(X>Y) < P(Y>X)$ y $H_1: P(X>Y) \\geq P(Y>X)$'),
+              paste0('$H_0: P(X>Y) > P(Y>X)$ y $H_1: P(X>Y) \\leq P(Y>X)$'))
+
+
+s = sample(2:6, 3)
+H = c(hipotesis[c(1,s)])
+sol = c(1,0,0,0)
+s = sample(1:4)
+
+options[[6]] = H[s]
+solutions[[6]] = paste(sol[s], collapse = '')
+cloze_type[[6]] = 'schoice'
+
+## Contraste apropiado ----
+
+
+contraste = c('Prueba t para dos muestras independientes con varianzas desconocidas, pero iguales',
+              'Prueba t para dos muestras independientes con varianzas desconocidas y distintas',
+              'Prueba t para dos muestras emparejadas',
+              'Prueba de Wilcoxon para dos muestras emparejadas',
+              'Prueba de Mann-Whitney-Wilcoxon para dos muestras independientes')
+
+
+sol = c(0,0,0,1,0)
+
+s = sample(1:5)
+options[[7]] = contraste[s]
+solutions[[7]] = paste(sol[s], collapse = '')
+cloze_type[[7]] = 'schoice'
+
+## P-valor ----
+boxplot(x,y)
+ttest = wilcox.test(x,y, paired = T)
+
+pval = ttest$p.value
+solutions[[8]] = pval
+
+
+## Conclusion----
+
+conclusion = c('Rechazar $H_0$, puesto que $p-valor < \\alpha$.',
+               'No rechazar $H_0$, puesto que $p-valor \\geq \\alpha$.',
+               'Rechazar $H_0$, puesto que $p-valor \\geq \\alpha$.',
+               'No rechazar $H_0$, puesto que $p-valor < \\alpha$.')
+
+s = sample(1:4)
+
+options[[9]] = conclusion[s]
+solutions[[9]] = ifelse(pval>=0.05, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+cloze_type[[9]] = 'schoice'
+
+
+# Kruskal-Wallis ----
+
+# Densidad de 2022
+x = m$Densidad_2022
+
+
+
+questions[[4]] = paste0('Suponiendo que los datos no siguen una distribución normal, contrasta si ',dic$articulo[4], ' ',dic$var[4], ' difiere significativamente según la provincia, a un nivel de significación del 5\\\\%.')
+
+## Hipotesis -----
+k = 4
+questions[[5]] = paste0('Si llamamos $X_1$ ',dic$ardet[k], ' ',dic$var[k],' de la provincia de Almería, $X_2$ ',dic$ardet[k], ' ',dic$var[k],' de la provincia de Granada, y $X_3$ ',dic$ardet[k], ' ',dic$var[k],' de la provincia de Málaga, plantea las hipótesis del contraste')
+
+hipotesis = c(paste0('$H_0: P(X_i > X_j) = 0.5 \\forall i\\neq j$ y $H_1:P(X_i > X_j) \\neq 0.5$, para algún par $i\\neq j$'),
+              paste0('$H_0: \\mu_1 > \\mu_2 > \\mu_3$ y $H_1:\\mu_1 < \\mu_2 < \\mu_3$'),
+              paste0('$H_0: \\mu_1 = \\mu_2 = \\mu_3$ y $H_1: \\mu_1 \\neq \\mu_2 \\neq \\mu_3$'),
+              paste0('$H_0:P(X_i > X_j) \\neq 0.5$, para algún par $i\\neq j$ y $H_1: P(X_i > X_j) = 0.5 \\forall i\\neq j$'))
+
+
+sol = c(1,0,0,0)
+s = sample(1:4)
+
+options[[10]] = hipotesis[s]
+solutions[[10]] = paste(sol[s], collapse = '')
+cloze_type[[10]] = 'schoice'
+
+
+## Contraste apropiado ----
+# contraste = c('Prueba t para una muestra',
+#               'Prueba t para dos muestras independientes',
+#               'Prueba t para dos muestras emparejadas',
+#               'ANOVA',
+#               'Prueba $\\chi^2$ de independencia')
+
+contraste = c('Prueba de Wilcoxon para una muestra',
+              'Prueba de Wilcoxon para dos muestras emparejadas',
+              'Prueba de Wilcoxon para dos muestras independientes',
+              'Prueba de Kruskal-Wallis',
+              'Prueba ANOVA')
+s = sample(1:5)
+sol = c(0,0,0,1,0)
+options[[11]] = contraste[s]
+solutions[[11]] = paste(sol[s], collapse = '')
+cloze_type[[11]] = 'schoice'
+
+## P-valor ----
+kw = kruskal.test(Densidad_2022~Provincia, data = m)
+
+
+pval = kw$p.value
+solutions[[12]] = pval
+
+
+## Conclusion----
+
+conclusion = c('Rechazar $H_0$. Por tanto, se puede afirmar que existen diferencias estadísticamente significativas en al menos 2 grupos.',
+               'No rechazar $H_0$. Por tanto, se puede suponer que las 3 muestras proceden de poblaciones de idéntico comportamiento.',
+               'Rechazar $H_0$. Por tanto, se puede afirmar que existen diferencias estadísticamente significativas entre todos los grupos.',
+               'No rechazar $H_0$. Por tanto, se puede afirmar que existen diferencias estadísticamente significativas en al menos 2 grupos.')
+
+s = sample(1:4)
+
+options[[13]] = conclusion[s]
+solutions[[13]] = ifelse(pval>=0.05, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+cloze_type[[13]] = 'schoice'
+
+
+## Post-hoc----
+pwise = pairwise.wilcox.test(m$Densidad_2022, m$Provincia)$p.value
+id = which(pwise<0.05)
+id = ifelse(id==4, 3,id)
+
+lev = c('Almería - Granada', 'Almería - Málaga', 'Granada - Málaga')
+
+
+posthoc = c('No, no es necesario', lev)
+options[[14]] = posthoc
+sol = c(0,0,0,0)
+if(pval>=0.05){
+  sol[1] = 1
+}else{
+  sol[id+1] = 1
+}
+solutions[[14]] = paste(sol, collapse = '')
+cloze_type[[14]] = 'mchoice'
+
+
+
+
+
+
+
+
+# PREPARAR METAINFORMACION ----
+op = options
+options = unlist(options)
+
+
+cloze_type = unlist(cloze_type)
+
+sol = paste(unlist(solutions), collapse = "|")
+cloze_type = paste(cloze_type, collapse = '|')
+@
+
+
+
+
+
+
+
+\begin{question}
+
+El archivo \url{Posidonia.xls} contiene datos sobre praderas de \textit{Posidonia oceanica} situadas en las costas de las provincias de Almería, Granada y Málaga. Para cada punto de muestreo, se han tomado los siguientes datos:
+
+\begin{itemize}
+\item \textbf{Provincia}, codificada como ``Almería", "Granada" o "Málaga", representa la ubicación geográfica del punto de muestreo.
+\item \textbf{Fondo}, codificada como "Rocoso" o ``Arenoso", representa el tipo de sustrato en el que se encuentra la pradera.
+\item \textbf{Densidad 2012}, representa la densidad de las praderas (número de matas por metro cuadrado) en el año 2012.
+\item \textbf{Densidad 2022}, representa la densidad de las praderas (número de matas por metro cuadrado) en el año 2022.
+\item \textbf{Mata viva}, representa el porcentaje de mata viva dentro de la pradera.
+\item \textbf{Floración}, codificada como 0 si no se ha observado floración en la pradera, y 1 si sí se ha observado.
+
+
+\end{itemize}
+
+
+A partir de estos datos, responde a las siguientes preguntas con, al menos, dos decimales en las preguntas de tipo numérico. % (Los datos proporcionados son ficticios):
+
+
+\begin{enumerate}
+
+\item \Sexpr{questions[[1]]} 
+  \begin{itemize}
+    \item Plantea las hipótesis del contraste: ~##ANSWER1##~
+    \item ¿Cuál es el contraste apropiado en este caso? ~##ANSWER2##~
+    \item ¿Cuál es el valor de estadístico de contraste? ~##ANSWER3##~
+    \item ¿Cuál es el p-valor obtenido? ~##ANSWER4##~
+    \item ¿Qué decisión deberíamos tomar?~##ANSWER5##~
+  \end{itemize}
+  
+\item \Sexpr{questions[[2]]} 
+  \begin{itemize}
+    \item \Sexpr{questions[[3]]}: ~##ANSWER6##~
+    \item ¿Cuál es el contraste apropiado en este caso? ~##ANSWER7##~
+    \item ¿Cuál es el p-valor obtenido? ~##ANSWER8##~
+    \item ¿Qué decisión deberíamos tomar?~##ANSWER9##~
+  \end{itemize}
+ \item \Sexpr{questions[[4]]} 
+   \begin{itemize}
+    \item \Sexpr{questions[[5]]}: ~##ANSWER10##~
+    \item ¿Cuál es el contraste apropiado en este caso? ~##ANSWER11##~
+    \item ¿Cuál es el p-valor obtenido? ~##ANSWER12##~
+    \item ¿Qué decisión deberíamos tomar? ~##ANSWER13##~
+    \item ¿Es necesario realizar un test de comparaciones múltiples? En caso de ser necesario, realízalo e indica entre qué grupos existen diferencias estadísticamente significativas, a un nivel de significación del 5\%. ~##ANSWER14##~
+  \end{itemize}
+\end{enumerate}
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+@
+
+
+\end{question}
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{Tema10:noparametrico}
+%% \exsection{no parametricos}
+%% \exextra[numwidth,logical]{6}

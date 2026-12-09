@@ -1,0 +1,78 @@
+<<echo=FALSE, results=hide>>=
+
+# El número de veces al mes que, por diferentes motivos, suena la alarma de una fábrica,
+# sigue una distribución de Poisson. Se ha observado que la alarma no se activa en el
+# 13.53% de los meses. ¿Cuál es el número medio de veces al mes en que suena la alarma
+# de la mencionada fábrica?
+
+
+  ## QUESTION/ANSWER GENERATION
+  nq = 4
+  solution <- options <- rep(list(""), nq)
+  questions = list()
+  cloze_type <- as.list(rep('num',nq)) 
+  
+
+
+# PREGUNTAS -----
+  ## Valor lambda ----
+  
+  l = sample(c(1,3,4,5),1)
+  
+  p = dpois(0,l)
+  p = round(p,6)
+  
+  sol = -log(p)
+
+  solution[[1]] = round(sol, 1)
+  
+  ## Probabilidad puntual ----
+  x1 = sample(2:5, 1)
+
+  solution[[2]] = dpois(x1, l)
+  
+  ## Probabilidad acumulada ----
+
+  solution[[3]] = 1-ppois(0, l)
+  
+  ## Cambiar intervalo (1 año)----
+  l2 = 12*l
+  x2 = sample((l2-5):(l2+5),1)
+  solution[[4]] = dpois(x2, l2)
+  
+  ## METAINFORMACION -----
+  options = unlist(options)
+  cloze_type = unlist(cloze_type)
+
+  sol = paste(unlist(solution), collapse = "|")
+  cloze_type = paste(cloze_type, collapse = '|')
+@
+\begin{question}
+El número de veces al mes que, por diferentes motivos, suena la alarma de una fábrica, sigue una distribución de Poisson. 
+Se ha observado que la probabilidad de que en un mes no suene la alarma es \Sexpr{p}.
+
+\begin{itemize}
+  \item ¿Cuál es el número medio de veces al mes en que suena la alarma de la mencionada fábrica? Redondea tu respuesta al entero más cercano. ~##ANSWER1##~
+  \item ¿Cuál es la probabilidad de que en un mes suene \Sexpr{x1} veces? Responde con al menos 4 decimales.  ~##ANSWER2##~
+  \item ¿Cuál es la probabilidad de que en un mes suene al menos una vez? Responde con al menos 4 decimales. ~##ANSWER3##~
+  \item ¿Cuál es la probabilidad de que en un año suene \Sexpr{x2} veces? Responde con al menos 4 decimales.  ~##ANSWER4##~
+\end{itemize}
+ 
+<<echo=FALSE, results=tex>>=
+  answerlist(options)
+@
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exsolution{\Sexpr{sol}}
+%% \exname{Modelos discretos}
+%% \exsection{Poisson}
+%% \extol{0.001}
+%% \exextra[numwidth,logical]{6}
+

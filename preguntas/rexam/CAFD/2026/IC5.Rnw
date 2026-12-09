@@ -1,0 +1,93 @@
+<<echo=FALSE, results=hide>>=
+library(dplyr)
+
+##### 
+n <- sample(70:100, 1)
+alpha <- 0.05 # Nivel de confianza al 95%
+
+##### 
+# Categóricas
+categoria <- sample(c("Sub23", "Elite", "Master30"), n, replace = TRUE)
+sexo      <- sample(c("H", "M"), n, replace = TRUE)
+entreno   <- sample(c("Fuerza+Resist", "Solo Resist"), n, replace = TRUE)
+
+# Continuas
+lactato <- round(runif(n, 1.5, 12.0), 2)  # Lactato en sangre (mmol/L)
+fc_max  <- round(rnorm(n, mean = 185, sd = 8), 1) # Frecuencia Cardíaca Máx (lpm)
+
+datos <- data.frame(
+  ID = 1:n,
+  Categoria = categoria,
+  Genero = sexo,
+  Metodo_Entreno = entreno,
+  Lactato_mmol = lactato,
+  FC_Max_lpm = fc_max
+)
+
+##### 
+haven::write_sav(datos, "ciclismo.sav")
+
+
+##### 
+# A. Descriptiva: ¿Cuántas mujeres (M) hay en el estudio?
+sol_n_mujeres <- sum(datos$Genero == "M")
+
+# B. Descriptiva: Desviación típica global de la FC Máxima
+sol_sd_fc <- round(sd(datos$FC_Max_lpm), 2)
+
+# C. Descriptiva: ¿Cuál es el valor mínimo de Lactato registrado?
+sol_min_lactato <- min(datos$Lactato_mmol)
+
+# D. Inferencia: IC 95% para Lactato SOLO en categoría "Elite"
+datos_elite <- datos %>% filter(Categoria == "Elite")
+n_el <- nrow(datos_elite)
+m_el <- mean(datos_elite$Lactato_mmol)
+s_el <- sd(datos_elite$Lactato_mmol)
+se_el <- s_el / sqrt(n_el)
+t_crit <- qt(1 - alpha/2, df = n_el - 1)
+
+sol_ic_inf <- round(m_el - t_crit * se_el, 2)
+sol_ic_sup <- round(m_el + t_crit * se_el, 2)
+
+solutions <- c(sol_n_mujeres, sol_sd_fc, sol_min_lactato, sol_ic_inf, sol_ic_sup)
+sol <- paste(solutions, collapse = '|')
+@
+
+\begin{question}
+
+La base de datos \url{ciclismo.sav} contiene datos de una prueba de esfuerzo en campo realizada a ciclistas de montaña. Las variables son:
+
+\begin{itemize}
+    \item[Categoria:] Categoría competitiva del ciclista (\texttt{Sub23}, \texttt{Elite}, \texttt{Master30}).
+    \item[Genero:] Sexo biológico del deportista (H, M).
+    \item[Metodo\_Entreno:] Tipo de preparación seguida (Fuerza+Resistencia o Solo Resistencia).
+    \item[Lactato\_mmol:] Concentración de lactato en sangre al finalizar un sprint, medida en mmol/L.
+    \item[FC\_Max\_lpm:] Frecuencia cardíaca máxima alcanzada durante el test, medida en pulsaciones por minuto (lpm).
+\end{itemize}
+
+
+
+Responde con, al menos, 3 decimales:
+
+\begin{enumerate}
+    \item ¿Cuántas mujeres hay en la muestra?  ~##ANSWER1##~
+    \item ¿Cuál es la desviación típica global de la frecuencia cardíaca? ~##ANSWER2##~
+    \item ¿Cuál es la concentración de lactato mínima de los componentes de la muestra? ~##ANSWER3##~ 
+    \item Calcula el Intervalo de Confianza al 95\% para la media de lactato en la categoría Elite.
+\end{enumerate}
+
+\begin{tabular}{|l|c|}
+  \hline
+  Límite Inferior IC 95\% (Elite) & ~##ANSWER4##~ \\
+  \hline
+  Límite Superior IC 95\% (Elite) & ~##ANSWER5##~ \\
+  \hline
+\end{tabular}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.05}
+%% \exclozetype{num|num|num|num|num}
+%% \exname{Fisiologia_Ciclistas_SPSS}

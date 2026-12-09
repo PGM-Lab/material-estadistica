@@ -1,0 +1,347 @@
+% Descripción de la actividad: distribución normal, sencilla.
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 9)
+
+@
+
+
+
+
+<<>>=
+# Un estimador es -----
+
+   # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("Un estimador es: ")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  op = c("Un parámetro que utilizamos para estimar los estadísticos.",
+         "Un estadístico que utilizamos para estimar los parámetros de la muestra.", 
+         "Un estadístico que utilizamos para estimar parámetros poblacionales.",
+         "Ninguna de las anteriores.")
+
+
+  sol = c(0,0,1, 0)
+  s = c(sample(1:3),4)
+
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = op[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+@
+
+
+<<>>=
+# Propiedad estimador-----
+
+   # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("La propiedad que presentan los estimadores puntuales, cuando el valor esperado del estimador es igual al parámetro poblacional, se llama: ")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  op = c("Insesgadez.",
+         "Eficiencia.", 
+         "Consistencia.",
+         "Error cuadrático medio.")
+
+
+  sol = c(1,0,0,0)
+  s = sample(1:4)
+  
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = op[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+@
+
+
+<<>>=
+# CH 1: potencia -----
+
+   # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("La potencia de un test es:")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  op = c("la probabilidad de rechazar la hipótesis nula cuando es falsa.",
+         "la probabilidad de rechazar la hipótesis nula cuando es cierta.", 
+         "la probabilidad de cometer el error de tipo II.",
+         "uno menos la probabilidad de cometer el error de tipo I.")
+
+
+  sol = c(1,0,0,0)
+  s = sample(1:4)
+  
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = op[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+@
+
+
+
+<<>>=
+# CH 2 -----
+
+   # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("Si aceptamos la hipótesis nula cuando es cierta:")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  op = c("su probabilidad es $\\alpha$.",
+         "su probabilidad es $1-\\alpha$.", 
+         "estamos hablando de la potencia del test.",
+         "estamos hablando del error tipo II.")
+
+
+  sol = c(0,1,0,0)
+  s = sample(1:4)
+  
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = op[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+@
+
+
+<<>>=
+# CH 3 -----
+
+   # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("Si se reduce el nivel de significación de un contraste, manteniendo el tamaño muestral constante, ¿qué ocurre con $\\beta$?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  op = c("Siempre disminuye.",
+         "Siempre aumenta.", 
+         "No varía.",
+         "Depende de la muestra: a veces aumentará y otras se reducirá.")
+
+
+  sol = c(0,1,0,0)
+  s = sample(1:4)
+  
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = op[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+@
+
+<<>>=
+# CH 4 H0 -----
+
+   # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Cuál de las siguientes afirmaciones sobre la hipótesis nula es cierta?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  op = c("Se denota por $H_0$ o $H_1$ según se comparen 1 o 2 poblaciones.",
+         "Sigue una distribución conocida.", 
+         "No se rechaza a menos que los datos de la muestra indiquen evidencia suficiente de su falsedad.",
+         "Se rechaza a menos que los datos de la muestra indiquen evidencia suficiente de su veracidad.")
+
+
+  sol = c(0,0,1,0)
+  s = sample(1:4)
+  
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = op[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+@
+
+
+<<>>=
+# Distribución media muestral (uniforme) -----
+  
+  a = sample(5:10,1)
+  b = a + sample(c(5,8,10,16,20,25,40),1)
+  
+  # Media y desviación poblacionales
+  
+  mu = (b+a)/2
+  sd = sqrt((b-a)^2 / 12)
+  n = sample(c(30:60),1)
+  
+   # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("Sea X una variable aleatoria uniforme que toma valores entre ",a, " y ", b, ". Considerando muestras aleatorias simples de tamaño ", n, ", ")
+  
+  s = sample(1:2, 1)
+  if(s == 1){
+    pquest = paste0(pquest, "calcula el valor teórico de la esperanza del estadístico $\\bar{X}$. Expresa el resultado con al menos 4 decimales.")
+    psol = mu
+  }else{
+    pquest = paste0(pquest, "calcula el valor teórico de la desviación típica del estadístico $\\bar{X}$. Expresa el resultado con al menos 4 decimales.")
+    psol = sd/sqrt(n)
+  }
+  
+  
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  solutions = append(solutions, psol)
+
+  cloze_type[[length(solutions)]] = 'num'
+@
+
+
+
+
+<<>>=
+# Distribución media muestral (exponencial) -----
+  
+  mu = sample(c(2,2.5,4,5,8,10),1)
+  lambda = 1/mu
+  # Media y desviación poblacionales
+  
+  mu = 1/lambda
+  sd = 1/lambda
+  n = sample(c(30:60),1)
+  
+   # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("Sea X una variable aleatoria exponencial de parámetro $\\lambda = ",lambda, "$. Considerando muestras aleatorias simples de tamaño ", n, ", ")
+  
+  s = sample(1:2, 1)
+  if(s == 1){
+    pquest = paste0(pquest, "calcula el valor teórico de la esperanza del estadístico $\\bar{X}$. Expresa el resultado con al menos 4 decimales.")
+    psol = mu
+  }else{
+    pquest = paste0(pquest, "calcula el valor teórico de la desviación típica del estadístico $\\bar{X}$. Expresa el resultado con al menos 4 decimales.")
+    psol = sd/sqrt(n)
+  }
+  
+  
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  solutions = append(solutions, psol)
+
+  cloze_type[[length(solutions)]] = 'num'
+@
+
+
+<<echo=FALSE, results=hide>>=
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+@
+
+
+<<echo=FALSE, results=hide>>=
+# Seleccionar preguntas
+s = sample(c(sample(1:2, 1), sample(3:6, 2), 7,8))
+
+questions = questions[s]
+
+for(i in 1:length(questions)){
+  q = questions[[i]]
+  q = strsplit(q, "~##")[[1]][1]
+  questions[[i]] = paste0(q, "~##ANSWER",i, "##")
+}
+
+options = options[s]
+solutions = solutions[s]
+cloze_type = cloze_type[s]
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+@
+
+
+
+\begin{question}
+
+
+
+\begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions))
+))
+@
+\end{itemize}
+
+
+
+
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.001}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{EC7}
+%% \exsection{teorica}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

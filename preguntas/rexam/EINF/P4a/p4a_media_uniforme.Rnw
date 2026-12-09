@@ -1,0 +1,334 @@
+% Descripción de la actividad: distribución exponencial, sencilla.
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 9)
+
+@
+
+<<echo=FALSE, results=hide>>=
+### Definir la distribución y los valores sobre los que se pregunta
+
+### Variables aleatorias entre ejercicios (ántes de establecer la semilla)###
+
+
+a = sample(5:10,1)
+b = a + sample(c(5,8,10,16,20,25,40),1)
+
+# Media y desviación poblacionales
+
+mu = (b+a)/2
+sd = sqrt((b-a)^2 / 12)
+
+
+
+n = sample(c(16,25),1) # tamaño de las muestras
+M = sample(1:5*1000,1) # nuemero de muestras
+
+# Distribucion teorica: E[X] = mu, Var[X] = sigma^2/n
+mu_teorica = mu
+sd_teorica = sd/sqrt(n)
+
+# Obtén varios valores para calcular por las probabilidades acumuladas
+
+x1 = round(qnorm(sample(c(0.1,0.15,0.2),1), mu_teorica, sd_teorica),2)
+x2 = round(qnorm(sample(1-c(0.1,0.15,0.2),1), mu_teorica, sd_teorica),2)
+
+alpha = sample(c(0.01, 0.05, 0.1), 1)
+
+
+s = sample(0:100, 1) # semilla
+
+###
+
+
+set.seed(s)
+
+hat_mu = c()
+hat_s2 = c()
+
+for(i in 1:M){
+  x = runif(n, a,b)
+  hat_mu[i] = mean(x)
+}
+
+
+
+@
+
+
+<<echo=FALSE, results=hide>>=
+
+
+
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+pquest = paste0("Calcula la estimación empírica de la esperanza del estadístico $\\bar{X}$, es decir, la media de todos los valores obtenidos de $\\bar{X}$ a partir de las muestras generadas.")
+psol = mean(hat_mu)
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+
+
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+pquest = paste0("Calcula la estimación empírica de la desviación estándar del estadístico $\\bar{X}$, es decir, la desviación estándar de todos los valores obtenidos de $\\bar{X}$ a partir de las muestras generadas.")
+psol = sd(hat_mu)
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+pquest = paste0("Calcula el valor teórico de la esperanza del estadístico $\\bar{X}$.")
+psol = mu_teorica
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+
+
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+pquest = paste0("Calcula el valor teórico de la desviación estándar del estadístico $\\bar{X}$.")
+psol = sd_teorica
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+pquest = paste0("Utilizando la distribución teórica, calcula la probabilidad de que el estadístico media muestral sea menor que ",x2,".")
+psol = pnorm(x2, mu_teorica, sd_teorica)
+
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+pquest = paste0("Utilizando la distribución teórica, encuentra el intervalo (centrado en la media teórica) en el que podemos asegurar con una probabilidad del ",(1-alpha)*100,"\\% que contiene a la media. Indica el límite inferior.")
+
+psol = qnorm(alpha/2, mu_teorica, sd_teorica)
+
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+pquest = paste0("Indica el límite superior para el intervalo anterior.")
+
+psol = qnorm(1-alpha/2, mu_teorica, sd_teorica)
+
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+pquest = paste0("Si duplicamos el tamaño de las muestras, ¿cuál sería de la desviación estándar del estadístico $\\bar{X}$?")
+psol = sd/sqrt(n*2)
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+set.seed(s)
+
+hat_mu = c()
+
+for(i in 1:M){
+  x = runif(n*2, a, b)
+  hat_mu[i] = mean(x)
+}
+
+
+pquest = paste0("Si duplicamos el tamaño de las muestras, ¿cuál sería la estimación de la desviación estándar del estadístico $\\bar{X}$? Nota: vuelve a fijar la semilla.")
+psol = sd/sqrt(n*2)
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+
+
+
+@
+
+
+
+<<echo=FALSE, results=hide>>=
+
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+@
+
+
+
+\begin{question}
+
+
+Considera la variable aleatoria que se distribuye de forma uniforme entre $\Sexpr{a}$ y $\Sexpr{b})$. Vamos a estudiar cómo se distribuye el estádístico media muestral $\bar{X}$, para lo cual, escribe el código en R que realice los siguientes pasos:
+
+\begin{enumerate}
+\item Fija la semilla aleatoria en \Sexpr{s}.
+\item Genera \Sexpr{M} muestras de tamaño \Sexpr{n} de $X\sim U(\Sexpr{a},\Sexpr{b})$.
+\item Calcula el estadístico media muestral $\bar{X}$ para cada muestra y guárdalo en un vector.
+\end{enumerate}
+
+
+Nota: Según el TCL, sabemos que la distribución de $\bar{X}$ sigue una normal para un número de muestras lo suficiente mente grandes.
+
+Contesta las siguientes preguntas expresando el resultado con, al menos, 4 decimales.
+
+
+\begin{itemize}
+
+
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions))
+))
+@
+\end{itemize}
+
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{P4a}
+%% \exsection{media_uniformel}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

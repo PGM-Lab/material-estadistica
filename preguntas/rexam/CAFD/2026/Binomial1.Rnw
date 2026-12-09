@@ -1,0 +1,56 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio: Distribución binomial en el deporte (versión aleatoria)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+# --- Generación aleatoria de parámetros ---
+set.seed(NULL)  # aleatoriedad real
+
+# número de intentos (por ejemplo, tiros o lanzamientos)
+n <- sample(10:40, 1)
+# probabilidad de éxito (por ejemplo, acierto en tiro libre)
+p <- round(runif(1, 0.6, 0.9), 2)
+# número de éxitos observados
+k <- sample(0:n, 1)
+kac<- sample(n-5:n, 1)
+
+solutions <- rep(list(""), 3)
+
+# --- Cálculos ---
+# 1) Probabilidad exacta de obtener k éxitos
+P_exacta <- dbinom(k, size = n, prob = p)
+
+# 2) Probabilidad de al menos k éxitos
+P_al_menos_k <- 1 - pbinom(kac - 1, size = n, prob = p)
+
+# 3) Valor esperado y desviación estándar
+esperanza <- n * p
+desv <- sqrt(n * p * (1 - p))
+
+# --- Almacenamos soluciones ---
+solutions[1] <- round(P_exacta, 4)
+solutions[2] <- round(P_al_menos_k, 4)
+solutions[3] <- paste(round(esperanza,2))
+
+sol = paste(solutions, collapse = '|')
+@
+
+\begin{question}
+Un jugador de baloncesto tiene una probabilidad de acierto en tiros libres de aproximadamente  \Sexpr{p}. En una sesión de entrenamiento realiza  \Sexpr{n}lanzamientos, calcula utilizando 4 decimales:
+
+\begin{enumerate}
+  \item La probabilidad exacta de obtener exactamente \Sexpr{k} aciertos.  ~##ANSWER1##~
+  \item La probabilidad de obtener al menos  \Sexpr{kac} aciertos. ~##ANSWER2##~
+  \item ¿Cuál es el número esperado de aciertos?.  ~##ANSWER3##~
+\end{enumerate}
+\end{question}
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.001}
+%% \exclozetype{num|num|num|}
+%% \exname{EC1}
+%% \exsection{probabilidad}

@@ -1,0 +1,347 @@
+<<echo=FALSE, results=hide>>=
+## DATA GENERATION
+  scaleInterval = function(x, a, b){
+    ((x-min(x))/(max(x)-min(x))*(b-a))+a
+  }
+  
+
+  create_table <- function() {
+  library(MASS)
+
+  # X1: transporte (nominal): "Coche", "Bus", "Bici"
+  # X2: colectivo (nominal): "PDI", "PAS", "Estudiante"
+  # X3: tiempo (cuantitaitva)
+  # X4: gasto mensual (cuantitativa)
+  # X5: frecuencia semanal con la que acude a la UAL (ordinal): "Baja" (rara vez acude), "Moderada" (acude al menos 2 veces por semana), "Alta" (acude todos los días)
+  # X6: grado de satisfaccion con la movilidad (ordinal): "Baja", "Moderada", "Alta" 
+
+  
+  x1_lab = c("Coche", "Bus", "Bici") 
+  x2_lab = c("PDI", "PAS", "Estudiante") 
+  x5_lab = c("Baja", "Moderada", "Alta")   
+  x6_lab = c("Bajo", "Moderado", "Alto")
+  
+  
+  det_R = FALSE
+  
+  while(det_R==FALSE){
+      n = sample(120:200,1)
+      r12 = runif(1, 0.6, 0.75)
+      r13 = runif(1, 0.7, 0.85)
+      r14 = runif(1, -0.9, -0.7)
+      r15 = runif(1, -0.2, 0.2)
+      
+      r23 = runif(1, 0.35, 0.55)
+      r24 = runif(1, -0.8, -0.6)
+      r25 = runif(1, -0.5, -0.3)
+      
+      r34 = runif(1, -0.8, -0.6)
+      r35 = runif(1, -0.3, -0.2)
+      
+      r45 = runif(1, 0.2, 0.3)
+      
+      M = diag(5)
+      M[1,2:5] = c(r12,r13, r14, r15)
+      M[2,3:5] = c(r23, r24, r25)
+      M[3,4:5] = c(r34, r35)
+      M[4,5] = c(r45)
+      M
+      
+      
+      R = M + t(M) - diag(diag(M))
+      eig = eigen(R)$values
+
+    if(all(eig>0)){
+      det_R = TRUE
+      df = as.data.frame(mvrnorm(n=n, mu=rep(0, ncol(R)), Sigma=R, empirical=TRUE))
+    }
+  }
+  
+  summary(df)
+  cor(df)  
+# Discretizar
+  dat = df
+  dat$V6 = factor(NA, levels = x6_lab)
+  
+  # Transporte
+  v1 = runif(1, 0.35, 0.5)
+  v2 = runif(1, 0.67, 0.8)
+  q1 = quantile(df$V1, probs = c(0, v1, v2, 1))
+  dat$V1 = cut(df$V1, breaks = q1, labels = x1_lab, include.lowest = T)
+  
+
+  # SATISFACCION
+  nX1 = table(dat$V1)
+  
+  x6_1 = sample(x6_lab, size = nX1[1], prob = c(0.2, 0.3, 0.5), replace = T)
+  x6_2 = sample(x6_lab, size = nX1[2], prob = c(0.7, 0.2, 0.1), replace = T)
+  x6_3 = sample(x6_lab, size = nX1[3], prob = c(0.1, 0.5, 0.4), replace = T)
+  
+  dat[which(dat$V1=="Coche"),"V6"] = x6_1
+  dat[which(dat$V1=="Bus"),"V6"] = x6_2
+  dat[which(dat$V1=="Bici"),"V6"] = x6_3
+  
+  
+  # Colectivo
+  v1 = runif(1, 0.23, 0.39)
+  v2 = runif(1, 0.45, 0.75)
+  q3 = quantile(df$V2, probs = c(0, v1, v2, 1))
+  dat$V2 = cut(df$V2, breaks = q3, labels = x2_lab, include.lowest = T)
+
+  
+
+  # Frecuencia
+  v1 = runif(1, 0.23, 0.4)
+  v2 = runif(1, 0.65, 0.85)
+  q2 = quantile(df$V5, probs = c(0, v1, v2, 1))
+  dat$V5 = cut(df$V5, breaks = q2, labels = x5_lab, include.lowest = T)
+  
+  # Reparametrizar X3 (tiempo) y X4 (gasto)
+  x3min = sample(6:12, 1)
+  x3max = sample(40:75, 1)
+  x4min = sample(10:20, 1)
+  x4max = sample(150:300,1)
+  dat$V3 = round(scaleInterval(df$V3, x3min, x3max))
+  dat$V4 = round(scaleInterval(df$V4, x4min, x4max))
+  
+  
+  
+  colnames(dat) = c('Tansporte', 'Colectivo', 'Tiempo', 'Gasto', 'Frecuencia', 'Satisfaccion')
+  
+  dat$Frecuencia = as.ordered(dat$Frecuencia)
+
+  dat$Satisfaccion = as.ordered(dat$Satisfaccion)
+  
+  return(dat)
+}
+
+
+
+
+dat <- create_table()
+summary(dat)
+
+haven::write_sav(dat, 'movilidadUAL.sav')
+#write.table(dat, 'movilidadUAL.xls', row.names = F)
+n = nrow(dat)
+@
+
+
+<<echo=FALSE, results=hide>>=
+## QUESTION/ANSWER GENERATION
+questions <- list()
+solutions <- list()
+
+
+
+# CALCULAR TABLA DE FRECUENCIAS I -----
+  q1 = c(1,2,5,6)
+  v1 = sample(q1, 1)
+  
+  x = dat[,v1]
+  f = sample(1:2, 1)
+
+  questions[[1]] = paste0("Devuelve la distribución de frecuencias ",c("absolutas", "relativas (en \\\\%)")[f]," de la variable ",
+                        c("\\\\textit{Transporte}", "\\\\textit{Colectivo}", 
+                        "\\\\textit{Tiempo}", "\\\\textit{Gasto}",
+                        "\\\\textit{Frecuencia}", "\\\\textit{Satisfacción}")[v1]
+                        )
+  table(x)
+  
+  freq = switch (f,
+    table(x),
+    prop.table(table(x))*100
+  )
+  lab_p1 = names(freq)
+  solutions[[1]] = unname(freq)
+  tb1 = freq
+  tb1[1:3] = paste0( '##ANSWER',1:3,'##')
+@
+
+
+<<echo=FALSE, results=hide>>=
+# CALCULAR TABLA DE FRECUENCIAS II -----
+  q1 = c(5,6)
+  q2 = setdiff(q1,v1)
+  if(length(q2)==1){
+    v1 = q2
+  }else{
+    v1 = sample(q2, 1)
+  }
+  
+  
+  x = dat[,v1]
+  fa = setdiff(1:2, f)
+
+  questions[[2]] = paste0("Devuelve la distribución de frecuencias ",c("absolutas acumuladas", "relativas acumuladas (en \\\\%)")[fa]," de la variable ",
+                        c("\\\\textit{Transporte}", "\\\\textit{Colectivo}", 
+                        "\\\\textit{Tiempo}", "\\\\textit{Gasto}",
+                        "\\\\textit{Frecuencia}", "\\\\textit{Satisfacción}")[v1]
+                        )
+  
+  freq = switch (fa,
+    cumsum(table(x)),
+    cumsum(prop.table(table(x))*100)
+  )
+  lab_p2 = names(freq)
+  solutions[[2]] = unname(freq)
+  
+  tb2 = freq
+  tb2[1:3] = paste0( '##ANSWER',4:6,'##')
+  
+# AGRUPAR VARIABLES CONTINUAS EN INTERVALOS I ----
+  q2 = c(3,4) # elegir variables
+  v1 = sample(q2, 1) # variable de estudio
+
+  x = dat[,v1]
+
+  h = diff(range(x))/4
+  br = seq(min(x), max(x), h)
+diff(br)
+
+  questions[[3]] = paste0("Devuelve la distribución de frecuencias absolutas de la variable ",
+                        c("medio de transporte","colectivo universitario", 
+                        "\\\\textit{Tiempo}", "\\\\textit{Gasto}")[v1],
+                        ", agrupada en 4 intervalos de igual amplitud. Los intervalos deben ser de la forma [), es decir, cerrados por la izquierda y abiertos por la derecha."
+                        )
+
+
+  z1 = cut(x, breaks = br,include.lowest = T, right = F)
+
+  freq = table(z1)
+
+  lab_p3 = names(freq)
+  solutions[[3]] = unname(freq)
+  
+  tb3 = freq
+  tb3[1:4] = paste0( '##ANSWER',7:10,'##')
+@
+
+
+<<echo=FALSE, results=hide>>=
+# AGRUPAR VARIABLES CONTINUAS EN INTERVALOS II ----
+  v2 = setdiff(q2,v1) # variable que condiciona
+
+  x = dat[,v2]
+  
+  # para la variable que condiciona
+  cond2 = sort(sample(20:80,1)) # cuantiles para la variable que condiciona
+  br2 = round(quantile(dat[,v2], probs = cond2/100),0)
+
+
+questions[[4]] = paste0("Agrupa la variable ",
+                        c("medio de transporte","colectivo universitario", 
+                        "\\\\textit{Tiempo}", "\\\\textit{Gasto}")[v2],
+                        " en 2 intervalos (cerrados por la derecha) con punto de corte en ", br2,". Devuelve la distribución de frecuencias relativas (en tanto por 1) de la variable agrupada."
+                        )
+
+  z2 = cut(x, breaks = c(min(x), br2, max(x)),include.lowest = T, right = T)
+  
+  freq = prop.table(table(z2))
+  lab_p4 = names(freq)
+  solutions[[4]] = unname(freq)
+  
+  tb4 = freq
+  tb4[1:2] = paste0( '##ANSWER',11:12,'##')
+@
+
+
+
+<<echo=FALSE, results=hide>>=
+## REORDENAR
+
+
+# ans = list(list(rep("", 3)), list(rep("", 3)), list(rep("", 4)), list(rep("", 2)), list(rep("", 4)), "", "", "")
+# 
+# 
+# options = unlist(ans)
+# 
+# cloze_type = list(list(rep("num", 3)), list(rep("num", 3)), list(rep("num", 4)), list(rep("num", 2)),list(rep("num", 4)), "num", "num", "num")
+# 
+# cloze_type = unlist(cloze_type)
+# 
+# 
+# sol = paste(unlist(solutions), collapse = "|")
+# cloze_type = paste(cloze_type, collapse = '|')
+ans = list(list(rep("", 3)), list(rep("", 3)), list(rep("", 4)), list(rep("", 2)))
+
+
+options = unlist(ans)
+
+cloze_type = list(list(rep("num", 3)), list(rep("num", 3)), list(rep("num", 4)), list(rep("num", 2)))
+
+cloze_type = unlist(cloze_type)
+
+
+sol = paste(unlist(solutions), collapse = "|")
+cloze_type = paste(cloze_type, collapse = '|')
+
+@
+
+\begin{question}
+
+La Universidad de Almería ha realizado una encuesta entre los principales colectivos de la comunidad universitaria para analizar diversos aspectos relacionados con la movilidad al campus. Los datos recopilados se encuentran en el archivo \textbf{\url{movilidadUAL.sav}} y contiene las siguientes variables:
+
+
+\begin{itemize}
+\item \textit{Transporte}, representa el medio de transporte principal usado para desplazarse a la UAL. Codificada como 1: coche, 2: bus, 3: bici.
+\item \textit{Colectivo}, representa el colectivo al que pertenece el encuestado. Codificada como 1: PDI (personal docente e investigador), 2: PAS (personal de administración y servicios), 3: estudiantes.
+\item \textit{Tiempo}, representa el tiempo de desplazamiento hasta llegar al campus, en minutos.
+\item \textit{Gasto}, representa el gasto mensual de desplazamiento hasta el campus, en euros.
+\item \textit{Frecuencia}, representa la frecuencia semanal con la que acude al campus. Codificada como 1: baja (rara vez acude), 2: moderada (acude al menos 2 veces por semana), alta (acude todos los días).
+\item \textit{Satisfacción}, representa el grado de satisfacción del encuestado con la movilidad al campus, codificado como 1: bajo, 2: moderado, 3: alto. 
+\end{itemize}
+
+Contesta a las siguientes preguntas usando \textbf{al menos 1 decimales} para las preguntas de respuesta numérica. Expresa el resultado en porcentaje SOLO si se pide explícitamente.
+
+
+\begin{enumerate}
+\item \Sexpr{questions[[1]]}:
+<<echo=FALSE, results = tex>>= 
+m = as.matrix(t(tb1), ncol = 3)
+colnames(m) = paste('~~~',colnames(m))
+print(xtable(m,align = rep('c', 4)), sanitize.text.function = function(x){x},include.rownames = F)
+@
+
+\item \Sexpr{questions[[2]]}: 
+<<echo=FALSE, results = tex>>= 
+m = as.matrix(t(tb2), ncol = 3)
+colnames(m) = paste('~~~',colnames(m))
+print(xtable(m,align = rep('c', 4)), sanitize.text.function = function(x){x},include.rownames = F)
+@
+
+\item \Sexpr{questions[[3]]}: 
+<<echo=FALSE, results = tex>>= 
+m = as.matrix(t(tb3), ncol = 4)
+# colnames(m) = paste('~~~',colnames(m))
+colnames(m) = NULL
+print(xtable(m,align = rep('c', 5)), sanitize.text.function = function(x){x},include.rownames = F)
+@
+
+
+\item \Sexpr{questions[[4]]}: 
+<<echo=FALSE, results = tex>>= 
+m = as.matrix(t(tb4), ncol = 2)
+colnames(m) = paste('~~~',colnames(m))
+print(xtable(m,align = rep('c', 3)), sanitize.text.function = function(x){x},include.rownames = F)
+@
+\end{enumerate}
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+
+\end{question}
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.1}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{Tema1_Tablas}
+%% \exsection{Autoevaluacion tablas frecuencias}
+%% \exextra[numwidth,logical]{TRUE}

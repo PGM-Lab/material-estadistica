@@ -1,0 +1,206 @@
+% Descripción de la actividad: distribución normal, sencilla.
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 4)
+
+@
+
+<<echo=FALSE, results=hide>>=
+### Definir la distribución y los valores sobre los que se pregunta
+
+n = sample(c(20,25,30),1)
+p = round(runif(1, 0.1, 0.5),2)
+q = 1-p
+
+
+@
+
+
+<<echo=FALSE, results=hide>>=
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+if(runif(1)<0.5){
+  pquest = paste0("Calcula la esperanza de $X$.")
+  psol = n*p
+}else{
+  pquest = paste0("Calcula la varianza de $X$.")
+  psol = n*p*q
+}
+
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+
+
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+x1 = sample(0:n, 1)
+
+pquest = paste0("Calcula la probabilidad de que fallen exactamente ",x1," pruebas.")
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+psol = dbinom(x1,n,p)
+
+
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+
+
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+x2 = sample(2:10, 1)
+
+
+if(runif(1)<0.5){
+  pquest = paste0("Calcula la probabilidad de que fallen a lo sumo ",x2," pruebas.")
+  psol = pbinom(x2,n,p)
+}else{
+  pquest = paste0("Calcula la probabilidad de que fallen más de ",x2," pruebas.")
+  psol = 1 - pbinom(x2,n,p)
+}
+
+
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+
+
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+x3 = sample(2:10, 1)
+x4 = x3 + sample(3:6, 1)
+
+pquest = paste0("Calcula la probabilidad de que fallen más de ",x3," pero a lo sumo ",x4," pruebas.")
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+psol = pbinom(x4,n,p) - pbinom(x3,n,p)
+
+
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+@
+
+
+
+<<echo=FALSE, results=hide>>=
+
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+@
+
+
+
+\begin{question}
+
+
+Una empresa de desarrollo web realiza pruebas automáticas sobre sus aplicaciones. Se sabe que, en promedio, el \Sexpr{round(p*100,2)}\% de las ejecuciones diarias del test automático falla debido a errores temporales del servidor. Supongamos que se ejecutan \Sexpr{n} pruebas automáticas independientes en un día. Se define la variable aleatoria \( X \) que representa el número de pruebas que fallan.
+
+
+
+Contesta las siguientes preguntas expresando el resultado con, al menos, 4 decimales.
+
+\begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions))
+))
+@
+\end{itemize}
+
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{EC5}
+%% \exsection{binomial}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

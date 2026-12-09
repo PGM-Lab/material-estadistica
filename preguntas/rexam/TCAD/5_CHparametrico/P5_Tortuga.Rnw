@@ -1,0 +1,494 @@
+<<echo=FALSE, results=hide>>=
+
+library(MASS)
+
+####### FUNCIONES
+
+## DATOS
+
+# my sample ---------------
+mysample = function(x, size, replace = TRUE, prob = NULL){
+  correct = F
+  while(correct == F){
+  y = sample(x, size, replace = replace, prob = prob)
+  tb = table(y)
+    if(!any(duplicated(tb)) & length(x)==length(unique(y))){
+      correct = T
+    }
+  }
+y
+}
+
+  scaleInterval = function(x, a, b){
+    ((x-min(x))/(max(x)-min(x))*(b-a))+a
+  }
+# create data frame ---------------
+create_table <- function() {
+  p1 = runif(1, 0.35, 0.6)
+  p2 = 1-p1
+  
+  sexo = factor(mysample(1:2, n, replace = T, prob = c(p1,p2)), labels = c('Hembra', 'Macho'))
+  
+  p1 = runif(1, 0.2, 0.4)
+  p2 = runif(1, 0.35, 0.55)
+  p3 = 1-p1-p2
+  edad = factor(mysample(1:3, n, replace = T, prob = c(p1, p2, p3)), labels = c('Juvenil', 'Adulto', 'Senior'))
+ 
+  
+  
+  # especie y provincia
+  r = sample(c(1:7)/10, 1)
+  det = F
+  while(det ==F){
+    R = matrix(c(1, r, r,1), ncol = 2)
+    
+    df1 = as.data.frame(mvrnorm(n=n, mu=rep(0, ncol(R)), Sigma=R, empirical=TRUE))
+    
+    q = sort(runif(2,-0.85, 0.85)) # puntos de corte para especie
+    
+    especie = cut(df1$V1, breaks = c(min(df1$V1), q[1], q[2], max(df1$V1)), include.lowest = T, labels = c('Caretta caretta', 'Chelonia mydas', 'Dermochelys coriacea'))
+    provincia = cut(df1$V2, breaks = c(min(df1$V2), -0.55, 0.45, max(df1$V2)), include.lowest = T, labels = c('Almería', 'Granada', 'Málaga'))
+    
+    chi2 = chisq.test(table(especie,provincia))
+    
+    if(!any(chi2$expected<5)){
+      det = T
+    }
+  }
+
+  # crear variables continuas para cada valor de edad
+  # matriz correlaciones
+  R = matrix(c(1, 0.8, 0.7, 0.8, 1, 0.7, 0.7, 0.7, 1), ncol = 3)
+  
+  k = sample(1:2, 1)
+  var = list(sexo, especie)[[k]]
+  
+  n1 = table(var) 
+  df1 = as.data.frame(mvrnorm(n=n1[1], mu=rep(0, ncol(R)), Sigma=R, empirical=TRUE))
+  df2 = as.data.frame(mvrnorm(n=sum(n1[-1]), mu=rep(0, ncol(R)), Sigma=R, empirical=TRUE))
+  
+  # GRUPO 1
+  minLon = runif(1, 15,30)
+  maxLon = runif(1, 100, 140)
+  minP = runif(1, 50, 70)
+  maxP = runif(1, 80, 105)
+  minAn = runif(1,14, 30)
+  maxAn = runif(1, 50, 70)
+  
+  lonJ = round(scaleInterval(df1$V1, minLon, maxLon),1)
+  pesoJ = round(scaleInterval(df1$V2, minP, maxP),1)
+  ancJ = round(scaleInterval(df1$V3, minAn, maxAn),1)
+  
+  # GRUPO 2
+  minLon = runif(1,55, 75)
+  maxLon = runif(1, 130, 170)
+  minP = runif(1,70, 80)
+  maxP = runif(1, 100, 130)
+  minAn = runif(1,40, 50)
+  maxAn = runif(1,65,80)
+  
+  lonA = round(scaleInterval(df2$V1, minLon, maxLon),1)
+  pesoA = round(scaleInterval(df2$V2, minP, maxP),1)
+  ancA = round(scaleInterval(df2$V3, minAn, maxAn),1)
+  
+  lev = levels(var)
+  # df = data.frame(Sexo = sexo, Edad = edad, Especie = especie, Provincia = provincia)
+  df = data.frame(Sexo = sexo,Especie = especie, Provincia = provincia)
+  df[which(var== lev[1]),c("Longitud", "Peso", "Anchura")] = c(lonJ, pesoJ, ancJ)
+  df[which(var!= lev[1]),c("Longitud", "Peso", "Anchura")] = c(lonA, pesoA, ancA)
+  
+  # df[which(df$Edad== "Juvenil"),c("Longitud", "Peso", "Anchura")] = c(lonJ, pesoJ, ancJ)
+  # df[which(df$Edad== "Adulto"|df$Edad=="Senior"),c("Longitud", "Peso", "Anchura")] = c(lonA, pesoA, ancA)
+  
+
+
+  df
+  
+}
+
+
+
+
+##### CREAR MATRIZ DE DATOS
+
+n = sample(151:210,1)
+m <- create_table()
+
+
+# Formato CSV:
+
+write.table(m, "tortugas.xls")
+# La variable edad no esta en el conjunto de datos
+dic = data.frame(Var = c('Sexo' ,'Edad' ,'Especie' ,'Provincia' ,'Longitud' ,'Peso' ,'Anchura'),
+                 var = c('sexo' ,'edad' ,'especie' ,'provincia' ,'longitud' ,'peso' ,'anchura'),
+                 articulo = c('el', 'la', 'la', 'la', 'la', 'el', 'la'),
+                 determinante = c('del', 'de la', 'de la', 'de la', 'de la', 'del', 'de la'),
+                 ardet = c('al', 'a la', 'a la', 'a la', 'a la', 'al', 'a la'),
+                 unidades = c('', '', '', '', 'cm', 'kg', 'cm'),
+                 media = c('', '', '', '', 'media', 'medio', 'media'))
+dic = dic[-2,]
+
+###### RESULTADOS:
+nq = 17
+solutions <- options <- rep(list(""), nq)
+questions = list()
+cloze_type <- as.list(rep('num',nq))
+
+###### PREGUNTAS 
+
+# 1 muestra ----
+# ¿Podemos afirmar que la longitud/el peso/la anchura media de las tortugas varadas es de xxx cm/kg/cm?
+# Elegir variable cuantitativa al azar
+k = sample(4:6,1)
+x = m[,k]
+mu = round(mean(x)) + sample(c(-2:5),1)
+
+
+questions[[1]] = paste0('Suponiendo que los datos siguen una distribución normal, realiza un contraste de hipótesis apropiado para tratar de concluir si ',dic$articulo[k], ' ',dic$var[k], ' ',dic$media[k],' de las tortugas varadas es de ',mu, ' ',dic$unidades[k],', a un nivel de significación del 5\\\\%.')
+
+## Plantear Hipotesis ----
+
+hipotesis = c(paste0('$H_0: \\mu = ',mu,'$ y $H_1: \\mu \\neq ',mu,'$'),
+              paste0('$H_0: \\mu \\leq ',mu,'$ y $H_1: \\mu > ',mu,'$'),
+              paste0('$H_0: \\mu \\geq ',mu,'$ y $H_1: \\mu < ',mu,'$'),
+              paste0('$H_0: \\mu \\neq ',mu,'$ y $H_1: \\mu = ',mu,'$'),
+              paste0('$H_0: \\mu < ',mu,'$ y $H_1: \\mu \\geq ',mu,'$'),
+              paste0('$H_0: \\mu > ',mu,'$ y $H_1: \\mu \\leq ',mu,'$'))
+
+s = sample(2:6, 3)
+H = c(hipotesis[c(1,s)])
+sol = c(1,0,0,0)
+s = sample(1:4)
+
+options[[1]] = H[s]
+solutions[[1]] = paste(sol[s], collapse = '')
+cloze_type[[1]] = 'schoice'
+
+## Contraste apropiado ----
+contraste = c('Prueba t para una muestra',
+              'Prueba t para dos muestras independientes',
+              'Prueba t para dos muestras emparejadas',
+              'ANOVA',
+              'Prueba $\\chi^2$ de independencia')
+
+s = sample(1:5)
+sol = c(1,0,0,0,0)
+options[[2]] = contraste[s]
+solutions[[2]] = paste(sol[s], collapse = '')
+cloze_type[[2]] = 'schoice'
+
+
+## Estadistico del test----
+ttest = t.test(x, mu = mu)
+est = ttest$statistic
+
+solutions[[3]] = unname(est)
+
+## P-valor ----
+pval = ttest$p.value
+solutions[[4]] = pval
+
+## Conclusion----
+
+conclusion = c('Rechazar $H_0$, puesto que $p-valor < \\alpha$',
+               'No rechazar $H_0$, puesto que $p-valor \\geq \\alpha$',
+               'Rechazar $H_0$, puesto que $p-valor \\geq \\alpha$',
+               'No rechazar $H_0$, puesto que $p-valor < \\alpha$')
+
+s = sample(1:4)
+
+options[[5]] = conclusion[s]
+solutions[[5]] = ifelse(pval>=0.05, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+cloze_type[[5]] = 'schoice'
+
+
+## Unilateral ----
+s = sample(1:2,1)
+questions[[2]] = paste0('¿Podemos afirmar que ',dic$articulo[k], ' ',dic$var[k], ' ',dic$media[k],' de las tortugas varadas es ',c('mayor que ','menor que ')[s],mu, ' ',dic$unidades[k],', a un nivel de significación del 1\\\\%?')
+
+hipotesis
+# Si s = 1 -> H1: mu > mu0, H0: mu <= mu0
+# Si s = 2 -> H1: mu < mu0, H0: mu >= mu0
+s+1
+
+i = setdiff(c(2,3,5,6),s+1)
+H = c(hipotesis[c(s+1,i)])
+
+
+sol = c(1,0,0,0)
+i = sample(1:4)
+
+solutions[[6]] = paste(sol[i], collapse = '')
+options[[6]] = H[i]
+cloze_type[[6]] = 'schoice'
+
+## Conclusion
+
+conclusion2 = c(paste0('Rechazar $H_0$, por tanto, podemos afirmar que ', dic$articulo[k], ' ',dic$var[k], ' ',dic$media[k],' de las tortugas varadas es ',c('mayor que ','menor que ')[s],mu, ' ',dic$unidades[k],', a un nivel de significación del 1\\%.'),
+               paste0('No rechazar $H_0$, por tanto, es aceptable suponer que ', dic$articulo[k], ' ',dic$var[k], ' ',dic$media[k],' de las tortugas varadas es ',c('a lo sumo de ','de al menos ')[s],mu, ' ',dic$unidades[k],', a un nivel de significación del 1\\%.'),
+               paste0('No rechazar $H_0$, por tanto, podemos afirmar que ', dic$articulo[k], ' ',dic$var[k], ' ',dic$media[k],' de las tortugas varadas es ',c('mayor que ','menor que ')[s],mu, ' ',dic$unidades[k],', a un nivel de significación del 1\\%.'),
+               paste0('Rechazar $H_0$, por tanto, es aceptable suponer que ', dic$articulo[k], ' ',dic$var[k], ' ',dic$media[k],' de las tortugas varadas es ',c('a lo sumo de ','de al menos ')[s],mu, ' ',dic$unidades[k],', a un nivel de significación del 1\\%.'))
+
+ttest2 = t.test(x, mu = mu, alternative = c('g', 'l')[s])
+pval = ttest2$p.value
+s = sample(1:4)
+
+options[[7]] = conclusion2[s]
+solutions[[7]] = ifelse(pval>=0.01, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+cloze_type[[7]] = 'schoice'
+
+
+# 2 muestras -----
+
+# Elegir variable cuantitativa al azar
+k = sample(setdiff(4:6,k),1)
+x = m[,k]
+
+
+
+questions[[3]] = paste0('Suponiendo que los datos siguen una distribución normal, contrasta, a un nivel de significación del 5\\\\%, si ',dic$articulo[k], ' ',dic$var[k], ' ',dic$media[k],' de las tortugas varadas difiere significativamente según el sexo.')
+
+## Hipotesis -----
+questions[[4]] = paste0('Si llamamos X ',dic$ardet[k], ' ',dic$var[k], ' de las hembras, e Y ',dic$ardet[k], ' ',dic$var[k], ' de los machos, plantea las hipótesis del contraste')
+hipotesis = c(paste0('$H_0: \\mu_x = \\mu_y$ y $H_1: \\mu_x \\neq \\mu_y$'),
+              paste0('$H_0: \\mu_x \\leq \\mu_y$ y $H_1: \\mu_x > \\mu_y$'),
+              paste0('$H_0: \\mu_x \\geq \\mu_y$ y $H_1: \\mu_x < \\mu_y$'),
+              paste0('$H_0: \\mu_x \\neq \\mu_y$ y $H_1: \\mu_x = \\mu_y$'),
+              paste0('$H_0: \\mu_x < \\mu_y$ y $H_1: \\mu_x \\geq \\mu_y$'),
+              paste0('$H_0: \\mu_x > \\mu_y$ y $H_1: \\mu_x \\leq \\mu_y$'))
+
+
+s = sample(2:6, 3)
+H = c(hipotesis[c(1,s)])
+sol = c(1,0,0,0)
+s = sample(1:4)
+
+options[[8]] = H[s]
+solutions[[8]] = paste(sol[s], collapse = '')
+cloze_type[[8]] = 'schoice'
+
+## Contraste apropiado ----
+vtest = var.test(x~m$Sexo, data = m)
+
+contraste = c('Prueba t para dos muestras independientes con varianzas desconocidas, pero iguales',
+              'Prueba t para dos muestras independientes con varianzas desconocidas y distintas',
+              'Prueba t para dos muestras emparejadas',
+              'ANOVA',
+              'Prueba $\\chi^2$ de independencia')
+
+
+sol = c(0,0,0,0,0)
+if(vtest$p.value>= 0.05){
+  sol[1] = 1
+}else{
+  sol[2] = 1
+}
+s = sample(1:5)
+options[[9]] = contraste[s]
+solutions[[9]] = paste(sol[s], collapse = '')
+cloze_type[[9]] = 'schoice'
+
+## Estadistico -----
+ttest = t.test(x~m$Sexo, data = m, var.equal = vtest$p.value>= 0.05)
+est = ttest$statistic
+
+solutions[[10]] = unname(est)
+
+## P-valor ----
+pval = ttest$p.value
+solutions[[11]] = pval
+
+
+## Conclusion----
+
+conclusion = c('Rechazar $H_0$, puesto que $p-valor < \\alpha$',
+               'No rechazar $H_0$, puesto que $p-valor \\geq \\alpha$',
+               'Rechazar $H_0$, puesto que $p-valor \\geq \\alpha$',
+               'No rechazar $H_0$, puesto que $p-valor < \\alpha$')
+
+s = sample(1:4)
+
+options[[12]] = conclusion[s]
+solutions[[12]] = ifelse(pval>=0.05, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+cloze_type[[12]] = 'schoice'
+
+
+# ANOVA ----
+
+# Elegir variable cuantitativa al azar
+k = sample(setdiff(4:6,k),1)
+x = m[,k]
+
+
+
+questions[[5]] = paste0('Suponiendo que los datos siguen una distribución normal, contrasta si ',dic$articulo[k], ' ',dic$var[k], ' ',dic$media[k],' de las tortugas varadas difiere significativamente según la especie, a un nivel de significación del 5\\\\%.')
+
+## Hipotesis -----
+questions[[6]] = paste0('Si llamamos $\\\\mu_1$ ',dic$ardet[k], ' ',dic$var[k],' ', dic$media[k],' de la tortuga boba, $\\\\mu_2$ ',dic$ardet[k], ' ',dic$var[k],' ', dic$media[k], ' de la tortuga verde, y $\\\\mu_3$ ',dic$ardet[k], ' ',dic$var[k],' ', dic$media[k], ', de la tortuga laúd, plantea las hipótesis del contraste')
+
+hipotesis = c(paste0('$H_0: \\mu_1 = \\mu_2 = \\mu_3$ y $H_1: \\mu_i \\neq \\mu_j$, para algún $i\\neq j$'),
+              paste0('$H_0: \\mu_1 > \\mu_2 > \\mu_3$ y $H_1:\\mu_1 < \\mu_2 < \\mu_3$'),
+              paste0('$H_0: \\mu_1 = \\mu_2 = \\mu_3$ y $H_1: \\mu_1 \\neq \\mu_2 \\neq \\mu_3$'),
+              paste0('$H_0: \\mu_i \\neq \\mu_j$, para algún $i\\neq j$ y $H_1: \\mu_1 = \\mu_2 = \\mu_3$'))
+
+
+sol = c(1,0,0,0)
+s = sample(1:4)
+
+options[[13]] = hipotesis[s]
+solutions[[13]] = paste(sol[s], collapse = '')
+cloze_type[[13]] = 'schoice'
+
+
+## Contraste apropiado ----
+contraste = c('Prueba t para una muestra',
+              'Prueba t para dos muestras independientes',
+              'Prueba t para dos muestras emparejadas',
+              'ANOVA',
+              'Prueba $\\chi^2$ de independencia')
+
+s = sample(1:5)
+sol = c(0,0,0,1,0)
+options[[14]] = contraste[s]
+solutions[[14]] = paste(sol[s], collapse = '')
+cloze_type[[14]] = 'schoice'
+
+## P-valor ----
+anova = aov(x~m$Especie)
+a = summary(anova)
+
+pval = a[[1]]$`Pr(>F)`[1]
+solutions[[15]] = pval
+
+
+## Conclusion----
+
+conclusion = c('Rechazar $H_0$. Por tanto, se puede afirmar que existen diferencias estadísticamente significativas en al menos 2 grupos.',
+               'No rechazar $H_0$. Por tanto, no se puede afirmar que existan diferencias estadísticamente significativas entre los 3 grupos.',
+               'Rechazar $H_0$. Por tanto, se puede afirmar que existen diferencias estadísticamente significativas entre todos los grupos.',
+               'No rechazar $H_0$. Por tanto, se puede afirmar que existen diferencias estadísticamente significativas en al menos 2 grupos.')
+
+s = sample(1:4)
+
+options[[16]] = conclusion[s]
+solutions[[16]] = ifelse(pval>=0.05, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+cloze_type[[16]] = 'schoice'
+
+
+## Post-hoc----
+pwise = pairwise.t.test(x, m$Especie)$p.value
+id = which(pwise<0.05)
+id = ifelse(id==4, 3,id)
+
+lev = c('C. caretta - C. mydas', 'C. caretta - D. coriacea', 'C. mydas - D. coriacea')
+
+
+posthoc = c('No, no es necesario', lev)
+options[[17]] = posthoc
+sol = c(0,0,0,0)
+if(pval>=0.05){
+  sol[1] = 1
+}else{
+  sol[id+1] = 1
+}
+solutions[[17]] = paste(sol, collapse = '')
+cloze_type[[17]] = 'mchoice'
+
+
+# posthoc = c('Sí, es necesario', 'No, no es necesario')
+# options[[17]] = posthoc
+# 
+# solutions[[17]] = ifelse(pval>=0.05, paste(c(0,1), collapse = ''),paste(c(1,0), collapse = ''))
+# cloze_type[[17]] = 'schoice'
+
+
+
+
+
+# PREPARAR METAINFORMACION ----
+op = options
+options = unlist(options)
+
+
+cloze_type = unlist(cloze_type)
+
+sol = paste(unlist(solutions), collapse = "|")
+cloze_type = paste(cloze_type, collapse = '|')
+@
+
+
+
+
+
+
+
+\begin{question}
+
+El archivo \url{tortugas.xls} contiene los datos sobre el varamiento de 3 especies de tortugas en las provincias de Almería, Granada y Málaga durante un año. Las variables incluidas en el archivo son las siguientes:
+
+\begin{itemize}
+\item \textbf{Sexo}, codificada como "Macho" o "Hembra".
+%\item \textbf{Edad}, codificada como "Adulto", "Juvenil" o "Senior".
+\item \textbf{Especie}, codificada como \textit{Caretta caretta} (tortuga boba), \textit{Chelonia mydas} (tortuga verde) o \textit{Dermochelys coriacea} (tortuga laúd).
+\item \textbf{Provincia}, codificada como ``Almería", "Granada" o "Málaga".
+\item \textbf{Longitud} total del animal, en cm.
+\item \textbf{Peso} total del animal, en kg.
+\item \textbf{Anchura} del animal, en cm.
+\end{itemize}
+
+
+A partir de estos datos, responde a las siguientes preguntas con, al menos, dos decimales en las preguntas de tipo numérico. % (Los datos proporcionados son ficticios):
+
+
+\begin{enumerate}
+
+\item \Sexpr{questions[[1]]} 
+  \begin{itemize}
+    \item Plantea las hipótesis del contraste: ~##ANSWER1##~
+    \item ¿Cuál es el contraste apropiado en este caso? ~##ANSWER2##~
+    \item ¿Cuál es el valor de estadístico de contraste? ~##ANSWER3##~
+    \item ¿Cuál es el p-valor obtenido? ~##ANSWER4##~
+    \item ¿Qué decisión deberíamos tomar?~##ANSWER5##~
+    \item \Sexpr{questions[[2]]} 
+      \begin{itemize}
+        \item Plantea las hipótesis del contraste: ~##ANSWER6##~
+        \item ¿Qué decisión deberíamos tomar?~##ANSWER7##~
+      \end{itemize}
+  \end{itemize}
+  
+\item \Sexpr{questions[[3]]} 
+  \begin{itemize}
+    \item \Sexpr{questions[[4]]}: ~##ANSWER8##~
+    \item ¿Cuál es el contraste apropiado en este caso? ~##ANSWER9##~
+    \item ¿Cuál es el valor de estadístico de contraste? ~##ANSWER10##~
+    \item ¿Cuál es el p-valor obtenido? ~##ANSWER11##~
+    \item ¿Qué decisión deberíamos tomar?~##ANSWER12##~
+  \end{itemize}
+ \item \Sexpr{questions[[5]]} 
+   \begin{itemize}
+    \item \Sexpr{questions[[6]]}: ~##ANSWER13##~
+    \item ¿Cuál es el contraste apropiado en este caso? ~##ANSWER14##~
+    \item ¿Cuál es el p-valor obtenido? ~##ANSWER15##~
+    \item ¿Qué decisión deberíamos tomar? ~##ANSWER16##~
+    \item ¿Es necesario realizar un test de comparaciones múltiples? En caso de ser necesario, realízalo e indica entre qué pares existen diferencias estadísticamente significativas, a un nivel de significación del 5\%. ~##ANSWER17##~
+  \end{itemize}
+\end{enumerate}
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+@
+
+\end{question}
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{Contrastes de hipotesis}
+%% \exsection{Parametricos}
+%% \exextra[numwidth,logical]{6}

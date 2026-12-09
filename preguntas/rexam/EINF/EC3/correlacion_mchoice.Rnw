@@ -1,0 +1,121 @@
+<<echo=FALSE, results=hide>>=
+## DATA GENERATION
+library(MASS)
+r = sample(c(-0.8, -0.4, 0, 0.4, 0.8), 1)
+mx = runif(1, 1, 10)
+my = runif(1, 1, 10)
+df = as.data.frame(mvrnorm(n = 100, c(mx, my), Sigma = matrix(c(1,r,r,1), 2), empirical = T))
+
+
+colnames(df)[1:2] <- c("x", "y")
+# plot(df$x,df$y, xlab = "X", ylab = "Y")
+# abline(lm(y~x, data = df))
+
+library(ggplot2)
+library(ggpubr)
+p1 <- ggplot(df, aes(x = x, y = y))+
+  geom_point(col = "blue")+
+  theme_bw()+
+  theme(axis.text = element_text(size = 14),
+        axis.title= element_text(size = 16),
+        legend.position = "none")+
+  geom_smooth(method='lm', formula= y~x, se = F, col = "black")
+
+
+## QUESTION/ANSWER GENERATION
+questions <- character(5)
+solutions <- logical(5)
+
+
+## 1. Coeficiente de correlacion 
+k = sample(c(-0.8, -0.4, 0, 0.4, 0.8), 1)
+questions[1] <- paste0("El coeficiente de correlación lineal es aproximadamente ", k, ".")
+solutions[1] <- r == k
+
+
+## 2. Media de X/Y
+mx_q <- sample(c(round(mx), round(mx)+3),1)
+my_q <- sample(c(round(my), round(my)-3),1)
+
+k <- sample(1:2,1)
+
+vars <- c("$X$", "$Y$")
+
+m_question = c(mx_q, my_q)
+m_vars = c(round(mx), round(my))
+
+
+questions[2] <- paste0("La media de ", vars[k], " es aproximadamente ", m_question[k],".")
+solutions[2] <- m_vars[k] == m_question[k]
+
+
+## 3. Relacion entre las variables
+k = sample(1:3,1)
+questions[3] <- paste0("La relación lineal entre las variables es ",c("directa.","inversa.", "nula.")[k])
+
+solutions[3] <- switch(k,
+         r > 0,
+         r < 0,
+         r == 0
+     )
+
+
+## 4. Recta de regresion
+
+rgx = range(df$x)
+xh = sample(seq(ceiling(rgx[1]), floor(rgx[2])),1)
+modelo = lm(y~x, data = df)
+
+yh = round(predict(modelo, data.frame(x = xh)),1)
+yhf = yh + sample(c(-3,3),1)
+yhr = sample(c(yh, yhf),1)
+
+questions[4] <- paste0("Cuando $X$ vale ",xh,", se espera que $Y$ valga, aproximadamente, ", yhr, ".")
+solutions[4] <- yhr == yh
+
+## 5.
+if(all(solutions == F)){
+  questions[5] <- paste0("El coeficiente de correlación lineal es una medida adimensional.")
+  solutions[5] <- T
+}else{
+  questions[5] <- paste0("El coeficiente de correlación lineal está expresado en unidades de $X$ por unidades de $Y$.")
+  solutions[5] <- F
+}
+
+
+
+@
+
+\begin{question}
+
+El siguiente gráfico muestra la recta de regresión de dos variables, $X$ e $Y$, sobre su gráfico de dispersión. ¿Cuáles de las siguientes afirmaciones son correctas?
+
+<<fig = TRUE, echo=FALSE, height=4,width=9>>= 
+# plot(df$x,df$y, xlab = "X", ylab = "Y")
+# abline(lm(y~x, data = df))
+
+p1
+@
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(questions)
+@
+
+\end{question}
+
+\begin{solution}
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(ifelse(solutions, "V", "F"))
+@
+
+\end{solution}
+
+%% META-INFORMATION
+%% \extype{mchoice}
+%% \exsolution{\Sexpr{mchoice2string(solutions)}}
+%% \exname{EC3}
+%% \exsection{Regresion - mchoice}
+%% \exshuffle{5}

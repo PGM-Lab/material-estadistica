@@ -1,0 +1,197 @@
+% Descripción de la actividad: distribución normal, sencilla.
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 4)
+
+@
+
+<<echo=FALSE, results=hide>>=
+### Definir la distribución: 
+
+# X -> N(mux, sx)
+
+sx = round(runif(1, 3, 7),1)
+
+mux = round(runif(1, 15, 25),1) # no es un dato del enunciado
+
+p = round(runif(1, 0.8, 0.99),2)
+
+q = round(qnorm(p, mux, sx),1)
+  
+# P(X < q) --> F((q-mux)/sx) = p 
+# Z = (x-mux)/sx ~ N(0,1)
+# P(Z < z) = p --> z es el cuantil de orden p de la normal estándar
+# (q - mux)/sx = z --> mux = q-sx*z
+
+mux = q-qnorm(p)*sx
+@
+
+
+<<echo=FALSE, results=hide>>=
+# Obtener parámetro media -----
+# Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("Calcula la duración media de dicha fase del proceso de fabricación.")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  psol = mux
+  solutions = append(solutions, psol)
+
+@
+
+<<>>=
+# Calcular cuantil -----  
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+
+  p2 = round(runif(1, 0.01, 0.2),2)
+  pquest = paste0("¿Qué tiempo máximo se invierte en esa fase en la fabricación del ",p2*100,"\\% de los artículos que menos tardan en fabricarse?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  psol = qnorm(p2, mux, sx)
+  solutions = append(solutions, psol)
+  
+  
+@
+
+<<>>=
+# Binomial -----
+  n = sample(10:20, 1)
+  
+  y = sample(2:(n-7),1)
+  
+  x0 = round(runif(1, mux, mux+3*sx))
+  
+  
+    # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  s = sample(1:2, 1)
+  
+  pquest = paste0("Calcula la probabilidad de que esa fase dure ",c("más", "menos")[s]," de ",x0," minutos.")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+  
+  # Calcular P(X > x0) o P(X<x0)
+  p3 = switch (s,
+    1-pnorm(x0, mux, sx),
+    pnorm(x0, mux, sx)
+  )
+  
+  
+  psol = p3
+  solutions = append(solutions, psol)
+  
+  
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  k = sample(1:2,1)
+
+  pquest = paste0("Si se seleccionan ",n," artículos al azar, calcula la probabilidad de que ",c("a lo sumo", "al menos")[k]," en ",y," de ellos se haya tardado ",c("más", "menos")[s]," de ",x0," minutos en esa fase del proceso de fabricación.")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+  
+  # Y = "Nº de articulos que tardan más de x0 minutos"~B(n, p)
+  
+  # Calcular P(Y <= y) o P(Y >= y)
+  psol = switch (k,
+    pbinom(y, n, p3),
+    1-pbinom(y-1, n, p3)
+  )
+
+  
+  solutions = append(solutions, psol)
+@
+
+
+
+
+<<echo=FALSE, results=hide>>=
+
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+@
+
+
+
+\begin{question}
+
+El tiempo de duración de una determinada fase en un proceso de fabricación sigue una distribución normal con desviación típica \Sexpr{sx} minutos. Además, se sabe que el \Sexpr{p*100}\% de los artículos se fabrican en menos de \Sexpr{q} minutos.
+Contesta las siguientes preguntas expresando el resultado con, al menos, 4 decimales.
+
+\begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions))
+))
+@
+\end{itemize}
+
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{Modelos continuos}
+%% \exsection{Normal}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

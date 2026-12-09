@@ -1,0 +1,163 @@
+% Descripción de la actividad
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- list()
+
+
+lam = sample(c(0.5, 1.5, 2,3), 1)
+k = sample(3:10, 1)
+p = sample(c(0.6,0.7,0.8,0.9), 1)
+pfallo = sample(c(0.05,0.15,0.25, 0.35), 1)
+
+
+tipo = sample(c("pois","geom"))
+
+tipo = "pois"
+
+@
+
+
+
+
+
+<<echo=FALSE, results=hide>>=
+
+###### PREGUNTA: resultado numérico ######
+sub_i = length(questions) + 1
+
+
+
+if(tipo=="pois"){
+  
+pquest = paste0("Un servidor recibe fallos de manera aleatoria a razón de una media de ",lam," fallos por año. ¿Cuál es el número máximo de fallos $k$ tal que la probabilidad de recibir a lo sumo $k$ fallos en un año sea al menos ",p, "? ")
+pquest = paste0(pquest, "##ANSWER", sub_i, "##")
+
+# Resultado numérico correcto
+sol_num = qpois(p, lam) 
+
+
+  
+  
+}else{
+  
+  
+pquest = paste0("Se realiza una prueba tras otra a un servidor, sabiendo que la probabilidad de que falle en cada prueba individual es ",pfallo,". ¿Cuál es el número máximo de pruebas $k$ tal que la probabilidad de obtener el primer fallo en como máximo $k$ pruebas sea de al menos ",p,"?")
+pquest = paste0(pquest, "##ANSWER", sub_i, "##")
+
+# Resultado numérico correcto
+sol_num = qgeom(p, pfallo)
+  
+}
+
+
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = "" # Sin opciones para 'num'
+cloze_type[[length(solutions)]] = 'num'
+
+
+
+@
+
+
+
+
+<<echo=FALSE, results=hide>>=
+
+###### PREGUNTA: opción única ######
+sub_i = length(questions) + 1
+pquest = paste0("Código para realizar el cálculo anterior: \\\\ \n\n ##ANSWER", sub_i, "##")
+
+
+
+
+if(tipo=="pois"){
+
+
+op = c(
+  paste0("qpois(",p,", ",lam,")"),
+  paste0("qgeom(",p,", ",lam,")"),
+  paste0("ppois(",p,", ",lam,")"),
+  paste0("pgeom(",p,", ",lam,")"),
+  paste0("qpois(",1-p,", ",lam,")"),
+  paste0("qgeom(",1-p,", ",lam,")"),
+  paste0("ppois(",1-p,", ",lam,")"),
+  paste0("pgeom(",1-p,", ",lam,")") 
+  )
+
+}else{
+  op = c(
+  paste0("qgeom(",p,", ",pfallo,")"),
+  paste0("qpois(",p,", ",pfallo,")"),
+  paste0("pgeom(",p,", ",pfallo,")"),
+  paste0("ppois(",p,", ",pfallo,")"),
+  paste0("qgeom(",1-p,", ",pfallo,")"),
+  paste0("qpois(",1-p,", ",pfallo,")"),
+  paste0("pgeom(",1-p,", ",pfallo,")"),
+  paste0("ppois(",1-p,", ",pfallo,")")
+  )
+  
+}
+
+stopifnot(length(op) == length(unique(op)))
+
+sol = numeric(length(op))
+sol[1] = 1 
+
+s = sample(1:length(sol))
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol[s]))
+options[[length(solutions)]] = op[s]
+cloze_type[[length(solutions)]] = 'schoice'
+
+
+@
+
+<<echo=FALSE, results=hide>>=
+
+## Preparar metainformación Cloze
+sol_string = paste(
+  sapply(seq_along(solutions), function(k) {
+    if(cloze_type[[k]] == "schoice") {
+      paste(solutions[[k]], collapse = "")
+    } else {
+      as.character(solutions[[k]])
+    }
+  }),
+  collapse = "|"
+)
+
+cloze_string = paste(cloze_type, collapse = "|")
+
+# Desenrollar todas las opciones en un único vector plano para answerlist
+all_options = unlist(options)
+@
+
+\begin{question}
+
+\begin{enumerate}
+<<echo = FALSE, results=tex>>=
+for(k in 1:length(questions)){
+  cat(paste0("\\item ", questions[[k]], "\n\n"))
+}
+@
+\end{enumerate}
+
+<<echo=FALSE, results=tex>>=
+answerlist(all_options, markup = "latex")
+@
+
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol_string}}
+%% \exclozetype{\Sexpr{cloze_string}}
+%% \extol{0.01}
+%% \exname{problema}
+%% \exsection{P2/problema}

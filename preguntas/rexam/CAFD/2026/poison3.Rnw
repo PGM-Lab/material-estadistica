@@ -1,0 +1,38 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio 3: Distribución de Poisson en tenis (dobles faltas)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+set.seed(NULL)
+lambda3 <- round(runif(1, 0.5, 3), 2)  # media de dobles faltas por set
+k3 <- sample(0:6, 1)
+kac3 <- sample(1:5, 1)
+
+P_exacta3 <- dpois(k3, lambda = lambda3)
+P_al_menos_k3 <- 1 - ppois(kac3 - 1, lambda = lambda3)
+esperanza3 <- lambda3
+
+sol3_1 <- formatC(round(P_exacta3, 4), format = 'f', digits = 4)
+sol3_2 <- formatC(round(P_al_menos_k3, 4), format = 'f', digits = 4)
+sol3_3 <- formatC(round(esperanza3, 2), format = 'f', digits = 2)
+sol3 <- paste(sol3_1, sol3_2, sol3_3, sep = '|')
+@
+
+\begin{question}
+Una jugadora de tenis comete en promedio \Sexpr{lambda3} dobles faltas por set. Si este número sigue una distribución de Poisson, calcula:
+
+\begin{enumerate}
+  \item La probabilidad de que cometa exactamente \Sexpr{k3} dobles faltas en un set. ~##ANSWER1##~
+  \item La probabilidad de que cometa al menos \Sexpr{kac3} dobles faltas. ~##ANSWER2##~
+  \item ¿Cuál es el número esperado de dobles faltas por set? ~##ANSWER3##~
+\end{enumerate}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol3}}
+%% \extol{0.001}
+%% \exclozetype{num|num|num|}
+%% \exname{EP3}
+%% \exsection{probabilidad}

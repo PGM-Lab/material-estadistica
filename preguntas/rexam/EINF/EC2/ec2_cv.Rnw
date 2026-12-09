@@ -1,0 +1,136 @@
+<<echo=FALSE, results=hide>>=
+## DATA GENERATION
+
+create_table <- function() {
+  
+  salario_medio = sort(round(runif(2, 90, 400))*10)
+  varianza = round((runif(2, 5,30)*10)^2)
+  rown = c('Técnicos', 'Especialistas')
+  m = matrix(c(salario_medio, varianza),ncol = 2, dimnames = list(rown, c('Media', 'Varianza')))
+ m
+}
+
+m <- create_table()
+
+
+## QUESTION/ANSWER GENERATION
+solutions <- explanations <- rep(list(""), 7)
+# type <- rep(list("schoice"), 6)
+grupos = c('Técnicos', 'Especialistas')
+
+tec = m[1,]
+cv_tec = sqrt(tec[2])/tec[1]
+
+esp = m[2,]
+cv_esp = sqrt(esp[2])/esp[1]
+
+
+solutions[[1]] = round(unname(cv_tec),4)
+
+solutions[[2]] = round(unname(cv_esp),4)
+
+
+# En qué grupo el salario es más/menos homogéneo
+k = sample(1:2,1)
+q1 = c('más', 'menos')[k]
+
+
+cvs = c(cv_tec, cv_esp)
+names(cvs) = grupos
+
+res_i = switch(k,
+       which.min(cvs),
+       which.max(cvs)
+       )
+res = c(0,0)
+res[res_i] = 1
+
+
+solutions[[3]] = paste(res, collapse = '')
+
+# sol = paste(paste(round(cvs,4), collapse = '|'), paste(sol_schoice, collapse = ''), sep = '|')
+
+
+# ELEVAR SALARIOS (cambio escala/origen)
+q2 = sample(3:8, 1)
+
+n = sample(1:2, 1)
+
+if(n == 1){# cambio de escala
+  k = (100+q2)/100
+  q2_mean = c(tec[1]*k,
+              esp[1]*k)
+  
+  q2_S = c(sqrt(tec[2])*k,
+              sqrt(esp[2])*k)
+  
+  q2_S2 = c(tec[2]*k^2,
+            esp[2]*k^2)
+  
+  q2_t = paste0('en un ',q2,'\\\\%')
+}else{# cambio de origen
+  k = q2*10
+  
+  q2_mean = c(tec[1]+k,
+              esp[1]+k)
+   q2_S2 = c(tec[2],
+            esp[2])
+   q2_t = paste0('en ',q2*10,'€')
+}
+
+  names(q2_mean) = NULL
+  names(q2_S2) = NULL
+  
+solutions[[4]] = q2_mean[1]
+solutions[[5]] = q2_mean[2]
+solutions[[6]] = q2_S2[1]
+solutions[[7]] = q2_S2[2]
+
+sol = paste(solutions, collapse = '|')
+@
+
+\begin{question}
+En una empresa los empleados se clasifican en dos categorías: técnicos y especialistas. El salario medio mensual (€) y la varianza de los salarios (€$^2$) de cada categoría en el mes de Diciembre de 2023 son los que aparecen en el siguiente cuadro:
+
+<<echo=FALSE, results=tex>>= 
+xtable::xtable(m, digits = 0)
+@
+
+Calcula el coeficiente de variación de cada grupo (Introduce todas las respuestas numéricas con al menos 2 decimales):
+\begin{itemize}
+\item Técnicos: ~##ANSWER1##~
+\item Especialistas: ~##ANSWER2##~
+\end{itemize}
+
+¿En qué grupo de empleados el salario es \Sexpr{q1} homogéneo? ##ANSWER3##
+
+En la discusión para fijar los salarios de 2026 se ha propuesto elevar todos los salarios \Sexpr{q2_t}. Calcula la media y varianza del salario de cada grupo tras aplicar esta medida.
+
+
+\begin{tabular}{|c|cc|}
+\hline
+                   & Media          & Varianza \\ \hline
+Técnicos        & ~##ANSWER4##~ & ~##ANSWER6##~     \\ 
+Especialistas   & ~##ANSWER5##~ & ~##ANSWER7##~    \\\hline
+\hline
+\end{tabular}
+
+<<echo=FALSE, results=tex>>=
+  answerlist(c(rep("",2),grupos, rep("",4)))
+@
+
+%Introduce todas las respuestas numéricas con al menos 3 decimales.
+
+\end{question}
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{num|num|schoice|num|num|num|num}
+%% \exname{Tema1 - IND}
+%% \exsection{EC2 - CV}
+%% \exextra[numwidth,logical]{TRUE}
+

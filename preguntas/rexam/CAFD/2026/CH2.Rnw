@@ -1,0 +1,125 @@
+<<echo=FALSE, results=hide>>=
+library(dplyr)
+library(ggplot2)
+library(haven)
+
+##### 1. PARÁMETROS ALEATORIOS
+n <- sample(45:80, 1)
+mu_mejora_h0 <- 5 
+alpha <- 0.05
+
+##### 2. GENERACIÓN DE VARIABLES
+masa_grasa <- round(runif(n, 12, 25), 1)
+salto_pre <- round(rnorm(n, 35, 5), 2)
+# Generamos Salto_Post con relación negativa respecto a la grasa
+salto_post <- salto_pre + (20 - 0.8 * masa_grasa) + rnorm(n, 0, 1.5)
+salto_post <- round(salto_post, 2)
+diferencia <- round(salto_post - salto_pre, 2)
+
+datos <- data.frame(
+  ID = 1:n,
+  Genero = sample(c("H", "M"), n, replace = TRUE),
+  Masa_Grasa = masa_grasa,
+  Salto_Pre = salto_pre,
+  Salto_Post = salto_post,
+  Diferencia = diferencia
+)
+
+##### 3. EXPORTACIÓN
+haven::write_sav(datos, "rendimiento.sav")
+
+##### 4. CÁLCULO DE SOLUCIONES (Siguiendo tu estructura de referencia)
+solutions <- rep(list(""), 9)
+
+# ANSWER 1: num (Mujeres)
+solutions[[1]] <- sum(datos$Genero == "M")
+
+# ANSWER 2: num (Media Grasa)
+solutions[[2]] <- round(mean(datos$Masa_Grasa), 3)
+
+# ANSWER 3: schoice (Relación)
+op3 <- c("No hay relación", "Negativa", "Positiva")
+# La relación generada es negativa (posición 2)
+sol3 <- c(0, 1, 0)
+solutions[[3]] <- paste0(sol3, collapse = '')
+
+# ANSWER 4: num (R2)
+modelo <- lm(Salto_Post ~ Masa_Grasa, data = datos)
+solutions[[4]] <- round(summary(modelo)$r.squared, 3)
+
+# ANSWER 5: num (Predicción)
+valor_pred <- sample(seq(14, 22, by = 1), 1)
+pred_val <- as.numeric(predict(modelo, newdata = data.frame(Masa_Grasa = valor_pred)))
+solutions[[5]] <- round(pred_val, 3)
+
+# ANSWER 6, 7, 8: num (Inferencia)
+test_inf <- t.test(datos$Diferencia, mu = mu_mejora_h0)
+solutions[[6]] <- round(mean(datos$Diferencia), 3)
+solutions[[7]] <- round(as.numeric(test_inf$statistic), 3)
+solutions[[8]] <- round(as.numeric(test_inf$p.value), 4)
+
+# ANSWER 9: schoice (Decisión)
+op9 <- c("Si", "No")
+s9 <- ifelse(test_inf$p.value < alpha, 1, 2)
+sol9 <- rep(0, 2)
+sol9[s9] <- 1
+solutions[[9]] <- paste0(sol9, collapse = '')
+
+# Unión final de soluciones para la Meta-Information
+sol <- paste(solutions, collapse = '|')
+@
+
+\begin{question}
+Un centro de alto rendimiento investiga los factores que condicionan la mejora de la fuerza explosiva tras un programa específico de 3 semanas. Se han registrado la composición corporal y el salto vertical inicial (Pre) y final (Post) de \Sexpr{n} atletas. Los datos se encuentran en \url{rendimiento.sav} con las siguientes variables:
+
+\begin{itemize}
+    \item Género: sexo biológico del deportista (H, M).
+    \item Masa\_Grasa: Porcentaje graso inicial (\%).
+    \item Salto\_Pre y Salto\_Post: Altura del salto en cm antes y después del entrenamiento.
+    \item Diferencia: Mejora individual calculada como (Salto\_Post - Salto\_Pre).
+\end{itemize}
+
+Responde a las siguientes preguntas con un mínimo de 3 decimales:
+
+\begin{itemize}
+    \item ¿Cuántas mujeres (M) han participado en el estudio? ~##ANSWER1##~
+    \item ¿Cuál es el porcentaje medio de masa grasa de la muestra? ~##ANSWER2##~
+
+<<echo=FALSE, fig=TRUE, height=4.5, width=6, fig.align='center'>>=
+ggplot(datos, aes(x = Masa_Grasa, y = Salto_Post)) +
+  geom_point(color = "steelblue", size = 2) +
+  geom_smooth(method = "lm", color = "firebrick", se = FALSE) +
+  labs(title = "Gráfico de dispersión",
+       x = "Masa Grasa (%)", y = "Salto Post-Intervención (cm)") +
+  theme_minimal()
+@
+
+    \item Atendiendo al gráfico que se muestra, ¿cómo es la relación entre la grasa y el salto? ~##ANSWER3##~
+    \item Indique el valor que representa la bondad del ajuste: ~##ANSWER4##~
+    \item Según el modelo, ¿qué salto (cm) se predice para un atleta con un \Sexpr{valor_pred}\% de grasa? ~##ANSWER5##~
+   
+    \item Queremos saber si la mejora media (\textbf{Diferencia}) es significativamente distinta a \textbf{\Sexpr{mu_mejora_h0} cm} con un valor de alfa de 0.05:
+    
+    \begin{tabular}{|l|c|}
+    \hline
+    Media de la Diferencia (Mejora) & ~##ANSWER6##~ \\ \hline
+    Valor del estadístico de contraste (t) & ~##ANSWER7##~ \\ \hline
+    Significación bilateral (p-valor) & ~##ANSWER8##~ \\ \hline
+    \end{tabular}
+
+    \item ¿Es la mejora significativamente distinta a los \Sexpr{mu_mejora_h0} cm esperados? ~##ANSWER9##~
+\end{itemize}
+
+<<echo=FALSE, results=tex>>=
+# Generamos la lista de opciones para Moodle según tu código de referencia
+answerlist(c(rep("", 2), op3, rep("", 5), op9))
+@
+
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{num|num|schoice|num|num|num|num|num|schoice}
+%% \exname{Examen_Rendimiento_Regresion}

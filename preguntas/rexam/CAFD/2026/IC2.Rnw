@@ -1,0 +1,57 @@
+<<echo=FALSE, results=hide>>=
+library(dplyr)
+
+##### 
+n     <- sample(40:120, 1)        # Muestra más grande
+mu    <- runif(1, 90, 110)        # Media de glucosa (mg/dL)
+sigma <- runif(1, 10, 20)         # Variabilidad
+alpha <- sample(c(0.01, 0.05), 1) # Nivel de significación (99% o 95%)
+porcentaje <- (1 - alpha) * 100
+
+##### 
+glucosa <- round(rnorm(n, mean = mu, sd = sigma), 1)
+peso    <- round(rnorm(n, mean = 75, sd = 12), 1)
+
+datos <- data.frame(
+  Paciente = 1:n,
+  Peso_kg = peso,
+  Glucosa_mgdl = glucosa
+)
+
+##### 
+haven::write_sav(datos, "glucosa.sav")
+
+
+##### 
+media = xbar_real <- mean(datos$Glucosa_mgdl)
+s_real    <- sd(datos$Glucosa_mgdl)
+se        <- s_real / sqrt(n)
+t_crit    <- qt(1 - alpha/2, df = n - 1)
+
+lower <- round(xbar_real - t_crit * se, 2)
+upper <- round(xbar_real + t_crit * se, 2)
+
+solutions <- c(lower, upper, media)
+sol <- paste(solutions, collapse = '|')
+@
+
+\begin{question}
+Un equipo médico está evaluando el impacto de una dieta en los niveles de glucosa basal, estnado los datos en el archivo \url{glucosa.sav}. Suponiendo que los datos siguen una distribución normal, calcula el intervalo de confianza del \Sexpr{porcentaje}\% para la \textbf{media de glucosa}, así como el valor de su media poblacional.
+
+Introduce los límites obtenidos (con dos decimales):
+
+\begin{tabular}{|c|c|}
+  \hline
+  Media & ~##ANSWER3##~ \\
+  Límite inferior & ~##ANSWER1##~ \\
+  Límite superior & ~##ANSWER2##~ \\
+  \hline
+\end{tabular}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.02}
+%% \exclozetype{num|num|num}
+%% \exname{IC_Glucosa_SPSS}

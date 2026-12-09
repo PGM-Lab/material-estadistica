@@ -1,0 +1,238 @@
+<<echo=FALSE, results=hide>>=
+## DATA GENERATION
+
+# my sample ---------------
+mysample = function(x, size, replace = TRUE, prob = NULL){
+  correct = F
+  while(correct == F){
+  y = sample(x, size, replace = replace, prob = prob)
+  tb = table(y)
+    if(!any(duplicated(tb)) & length(x)==length(unique(y))){
+      correct = T
+    }
+  }
+y
+}
+
+
+# create data frame ---------------
+create_table <- function() {
+  sexo = factor(mysample(1:2, n, replace = T), labels = c('Hombre', 'Mujer'))
+  tipo = factor(mysample(1:4, n, prob = c(0.4, 0.2, 0.3, 0.1), replace = T), 
+                labels = c("Futbol", "Baloncesto", "Running", "Otros"))
+  pago = factor(mysample(1:3, n, prob = c(0.5, 0.3, 0.2), replace = T), 
+                labels = c("Salud", "Apariencia", "Otros"))
+  
+  edad = round(rnorm(n, 38, 10))
+  edad = ifelse(edad<18, 18, edad)
+  gasto = round(rnorm(n, 90, 30))
+  gasto = ifelse(gasto<10, 10, gasto)
+  eps = rnorm(n, 0, 2)
+  freq = round((gasto)/20+eps)
+  freq = ifelse(freq<1, 1, freq)
+
+  df = data.frame(sexo, edad, tipo, freq, pago, gasto)
+  colnames(df) = c('Sexo', 'Edad', 'Deporte', 'Entrenamientos_mensual', 'Motivación', 'Gasto_mensual')
+  df
+}
+
+
+# get questions for cuantiles --------
+question_quantile = function(m2, s = 1, k = NULL, p = NULL){
+  if(is.null(p)){
+    p <- sample(10:30, 1);p # buscamos el cuantil de probabilidad p
+  }
+  
+  if(is.null(k)){
+    k = sample(1:3,1) # elegir una variable aleatoriamente
+  }
+  
+  v2 = m2[,k]
+
+  # Cola IZQUIERDA
+  # s = sample(1:2,1)
+  if(s == 1){ # cola izquierda (valor máximo para considerarse del p% más pequeño)
+    
+    a1 = paste0("Para la variable edad, ¿qué edad debe tener como máximo un encuestado para considerarse del ",p,"\\\\% de los encuestados más jóvenes?")
+    
+    a2 = paste0("Para la variable número de entrenamientos al mes, ¿cuántas veces debe entrenar como máximo un encuestado para considerarse del ",p,"\\\\% de los encuestados que menos entrenamientos realizan?")
+    
+    a3 = paste0("Para la variable gasto mensual, ¿cuánto debe gastar como máximo un encuestado para considerarse del ",p,"\\\\% de los encuestados que menos gastan?")
+    
+    q2 = c(a1, a2, a3)[k]
+    
+    sol = unname(quantile(v2, probs = p/100, type = 6))
+    
+  }else{# cola derecha (valor mínimo del p% más grande)
+    
+    a1 = paste0("Para la variable edad, ¿qué edad debe tener como mínimo un encuestado para considerarse del ",p,"\\\\% de los encuestados más viejos?")
+    
+    a2 = paste0("Para la variable número de entrenamientos al mes, ¿cuántos entrenamientos debe realizar como mínimo un encuestado para considerarse del ",p,"\\\\% de los encuestados que más entrena?")
+    
+    a3 = paste0("Para la variable gasto mensual, ¿cuánto debe gastar como mínimo un encuestado para considerarse del ",p,"\\\\% de los encuestados que más gastan?")
+    
+    q2 = c(a1, a2, a3)[k]
+    
+    sol = unname(quantile(v2, probs = (100-p)/100, type = 6))
+  }
+  
+  return(list(question = q2, solution = sol, percentil = p))
+}
+
+n = sample(30:40,1)
+m <- create_table()
+m
+haven::write_sav(m, "habitodeportivo.sav")
+summary(m)
+
+## QUESTION/ANSWER GENERATION
+solutions <- explanations <- rep(list(""), 13)
+
+# MODA ----
+  m1 = m[,c(3,5)] # cualitativas (sin sexo)
+  k = sample(1:2,1) # elegir una variable aleatoriamente
+  v1 = m1[,k]
+  
+  q1 = c("Deporte", "Motivación")[k]
+  op1 = levels(v1) # guardar niveles de la variable elegida (opciones de respuesta)
+  s1 = which.max(table(v1)) # obtener moda
+  
+  sol1 = rep(0, length(op1)) # generar vector de resultados
+  sol1[s1] = 1
+  
+  solutions[[1]] = paste0(sol1, collapse = '')
+
+
+# CUANTILES I----
+  m2 = m[c(2,4,6)] # cuantitativas
+  
+  k = sample(1:3, 1) # variable al azar
+  s = sample(1:2, 1)
+  res_q2 = question_quantile(m2, s = s, k = k, p = NULL)
+  
+  q2 = res_q2$question
+  solutions[[2]] = res_q2$solution
+
+# CUANTILES II----
+  k = sample(setdiff(1:3,k), 1) # una variable, excluyendo la que ya ha salido antes
+  s = setdiff(1:2,s) # el lado que no ha salido antes
+  
+  res_q3 = question_quantile(m2, s = s, k = k, p = NULL)
+  q3 = res_q3$question
+  solutions[[3]] = res_q3$solution
+
+# MEDIA Y DESVIACIÓN TÍPICA ----
+  k = sample(1:3, 1)
+  q4 = c('edad', 'nº de entrenamientos', 'gasto mensual')[k]
+  
+  medias = aggregate(m2[k], by = list(m$Sexo), FUN = mean)[,2]
+  solutions[[4]] = round(medias[1],3)
+  solutions[[5]] = round(medias[2],3)
+  
+  sds = aggregate(m2[k], by = list(m$Sexo), FUN = sd)[,2]
+  
+  solutions[[6]] = round(sds[1],3)
+  solutions[[7]] = round(sds[2],3)
+  
+# DISTRIBUCION FRECUENCIAS -----
+  x = m$Gasto_mensual
+  
+  h = diff(range(x))/4
+  br = seq(min(x), max(x), h)
+  z = cut(x, breaks = br,include.lowest = T, right = F)
+  
+  sol_freq = table(z)
+  
+ solutions[[8]] = unname(sol_freq[1])
+ solutions[[9]] = unname(sol_freq[2])
+ solutions[[10]] = unname(sol_freq[3])
+ solutions[[11]] = unname(sol_freq[4])
+
+ 
+# NUEVA VARIABLE ------
+ gasto_medio = m$Gasto_mensual/m$Entrenamientos_mensual
+ solutions[[12]] = unname(quantile(gasto_medio, probs = 0.5, type = 6))
+ 
+ 
+ 
+ # MEDIA PONDERADA -------
+ m = sample(40:60, 1)
+ k = sample(1:2,1)
+ media_encuesta = sapply(m2, mean)[1:2]
+ sd_encuesta = sapply(m2, sd)[1:2]
+ eps = rnorm(1, 0, sd_encuesta[k]*0.7)
+ nueva_media = round(media_encuesta[k]+eps,2)
+ q13 = paste(c("la edad media de los deportistas del municipio es de",
+         "el número medio de entrenamientos mensuales online es de"),nueva_media ,c('años.','veces al mes.'),
+         c('Utilizando la información de ambas encuestas, calcula la edad media de la totalidad de los deportistas encuestados.', 'Utilizando la información de ambas encuestas, calcula el número medio de entrenamientos mensuales de la totalidad de los encuestados.')
+         )[k]
+ solutions[[13]] = unname(round((n*media_encuesta[k]+m*nueva_media)/(n+m),3))
+ 
+ 
+sol = paste(solutions, collapse = '|')
+@
+
+\begin{question}
+Se desea analizar el perfil de las personas que hacen deporte en un municipio concreto. Para ello, se realiza una encuesta sobre una muestra de \Sexpr{n} personas en la que se recogen, entre otras, las siguientes variables:
+
+\begin{itemize}
+\item Sexo, codificada como 1: hombre, 2: mujer.
+\item Edad.
+\item Tipo de deporte que realiza con frecuencia, codificado como 1: futbol, 2: baloncesto, 3: running, 4: otros.
+\item Número de veces que suele entrenar mensualmente.
+\item Motivación para hacer deporte, codificado como 1: salud, 2: apariencia, 3: otros.
+\item Gasto mensual, en euros, relacionado con el deporte que practica.
+\end{itemize}
+
+Los datos obtenidos se encuentran en el archivo \url{habitodeportivo.sav}. Contesta a las siguientes preguntas, introduciendo todas las respuestas numéricas con al menos 2 decimales:
+
+
+\begin{itemize}
+\item ¿Cuál es el \Sexpr{q1} más frecuente?: ~##ANSWER1##~
+\item \Sexpr{q2}: ~##ANSWER2##~
+\item \Sexpr{q3}: ~##ANSWER3##~
+\item Para la variable \Sexpr{q4}, obtener la media y la desviación típica, ambas diferenciadas por el sexo de comprador.
+  \begin{tabular}{|c|cc|}
+  \hline
+                     & Media    & Desviación típica \\ \hline
+  Hombres        & ~##ANSWER4##~ & ~##ANSWER6##~     \\ 
+  Mujeres        & ~##ANSWER5##~ & ~##ANSWER7##~    \\\hline
+  \hline
+  \end{tabular}
+\item Devuelve la distribución de frecuencias absolutas de la variable gasto mensual, agrupada en 4 intervalos de amplitud $c = \frac{x_{max}-x_{min}}{4}$, fijando el extremo inferior de la primera clase en \Sexpr{br[1]}. Los intervalos deben ser de la forma [), es decir, cerrados por la izquierda y abiertos por la derecha.
+
+  \begin{tabular}{|c|cccc|}
+  \hline
+                     & 1    & 2 & 3 & 4\\ \hline
+  $n_i$        & ~##ANSWER8##~ & ~##ANSWER9##~  & ~##ANSWER10##~ & ~##ANSWER11##~    \\ 
+
+  \hline
+  \end{tabular}
+\item Se sabe que el gasto medio por compra en internet de productos relacionados con el deporte practicado viene dado por la siguiente expresión:
+$$\text{Gasto medio por compra} = \frac{\text{Gasto mensual}}{\text{Nº de entrenamientos mensuales}}$$
+Genera en SPSS una nueva variable que recoja el gasto medio por compra de cada encuestado y devuelve el valor mediano de esta variable. ~##ANSWER12##~
+
+\item Otro encuestador de este mismo estudio ha recogido un total de \Sexpr{m} encuestas y ha obtenido que \Sexpr{q13} ~##ANSWER13##~
+\end{itemize}
+
+
+
+
+
+<<echo=FALSE, results=tex>>=
+  answerlist(c(op1, rep("",12)))
+@
+
+
+
+\end{question}
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{schoice|num|num|num|num|num|num|num|num|num|num|num|num}
+%% \exname{Tema1}
+%% \exsection{analisis_univariante}

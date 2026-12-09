@@ -1,0 +1,279 @@
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 7)
+RNGversion("4.6.1")
+@
+
+<<generacion muestra, echo=FALSE, results=hide>>=
+### Distribución binomial
+p = sample(seq(1, 15, by = 0.5), 1) # parámetro "desconocido"
+seed = sample(1:1000, 1)
+
+
+cl <- makeCluster(2)
+clusterSetRNGStream(cl, seed)
+clusterExport(cl, "p")
+x_list = clusterEvalQ(cl, sum(rpois(500, p)))
+stopCluster(cl)
+x_list
+
+@
+
+
+<<paralelizacion, echo=FALSE, results=hide>>=
+###### PREGUNTA suma paralelo ######
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1):(ans_i+2)
+
+
+pquest = paste0("Calcula la suma de la muestra generada en cada nodo del cluster.")
+pquest = paste0(pquest, " Nodo 1: $\\\\sum_{i=1}^{n/2} x_{i}^{(1)} = $ ~##ANSWER",i[1], "##", "; Nodo 2: $\\\\sum_{i=1}^{n/2} x_{i}^{(2)} = $ ~##ANSWER",i[2], "##", "Nota: (1) y (2) indican el nodo, NO son exponentes.")
+
+
+
+psol = list(c(x_list[[1]], x_list[[2]]))
+
+
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+@
+
+<<distribucion posterior, echo=FALSE, results=hide>>=
+# Respuesta correcta ----
+  ## A priori de p
+  a = sample(1:20, 1) 
+  b = sample(1:20, 1) 
+  
+  # A posteriori de p
+  sum_x = sum(unlist(x_list))
+  alfa = a+sum_x
+  beta = b+1000
+
+###### PREGUNTA ######
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1):(ans_i+2)
+
+pquest = paste0("Supongamos una distribución a priori sobre $\\theta \\sim \\Gamma(",a,",",b,")$. Calcula la distribución a posteriori del parámetro $\\theta$ para la realización de la muestra completa.")
+
+
+pquest = paste0(pquest, " $\\alpha = $ ~##ANSWER",i[1], "##", "; $\\beta = $ ~##ANSWER",i[2], "##")
+
+
+psol = list(c(alfa, beta))
+
+
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+@
+
+
+
+
+<<estimadores puntuales, echo=FALSE, results=hide>>=
+# Respuestas correctas ----
+  # Estimadores
+  media = alfa/beta
+  mediana = qgamma(0.5, alfa, beta)
+  moda = (alfa-1)/(beta)
+
+
+###### PREGUNTA pérdida cuadrática ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("Calcula la estimación de mínimo riesgo con la función de pérdida cuadrática.")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  psol = media
+  
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+
+
+###### PREGUNTA error absoluto ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("Calcula la estimación de mínimo riesgo con la función de pérdida error absoluto.")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  psol = mediana
+  
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+
+
+###### PREGUNTA máximo a posteriori ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("Calcula la estimación máximo a posteriori.")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  psol = moda
+  
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+
+################.
+@
+
+
+<<estimacion intervalo, echo=FALSE, results=hide>>=
+# Respuestas correctas ----
+# Intervalo creible exacto
+  a = 0.05
+  IC = qgamma(c(a/2, 1-a/2), alfa, beta)
+
+# Intervalo creible aproximado
+  seed2 = sample(1:1000, 1)
+  set.seed(seed2)
+  
+  m = rgamma(1000, alfa, beta)
+  ICa = quantile(m, probs = c(a/2, 1-a/2))
+  
+
+###### PREGUNTA intervalo exacto ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1):(ans_i+2)
+  
+  pquest = paste0("Calcula, de forma exacta, el intervalo creíble al 95\\% para $\\theta$.")
+  pquest = paste0(pquest, " $\\theta \\in $ [",paste0("~##ANSWER",i, "##", collapse = ", "), "]")
+  psol = list(IC)
+  
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+
+
+###### PREGUNTA intervalo aproximado ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1):(ans_i+2)
+  
+  pquest = paste0("Calcula, de forma aproximada, el intervalo creíble al 95\\% para $\\theta$. Para ello, genera una muestra aleatoria de la distribución a posteriori de tamaño $n = 1000$, usando la semilla (no paralela) $s = ",seed2,"$.")
+  pquest = paste0(pquest, " $\\theta \\in $ [",paste0("~##ANSWER",i, "##", collapse = ", "), "]")
+  psol = list(ICa)
+  
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+
+@
+
+<<grafico, echo = F>>=
+curve(dgamma(x, alfa, beta), xlim = qgamma(c(0.001, 0.999), alfa, beta))
+points(media, dgamma(media, alfa, beta), col = "red", pch = 1)
+points(mediana, dgamma(mediana, alfa, beta), col = "orange", pch = 2)
+points(moda, dgamma(moda, alfa, beta), col = "yellow", pch = 3)
+abline(v = IC, col = "blue")
+abline(v = ICa, col = "green")
+@
+
+
+<<echo=FALSE, results=hide>>=
+## METAINFORMACION ----
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+@
+
+
+
+\begin{question}
+
+Ejecuta la siguiente línea en R antes de realizar los ejercicios: \verb|RNGversion("4.6.1")|. Responde a las preguntas usando al menos 3 decimales. Ejecuta \verb|options(digits = 15)| para mostrar más decimales en la consola.
+
+\begin{enumerate}
+
+\item Crea un cluster de 2 nodos y fija la semilla de flujo paralelo en $s = \Sexpr{seed}$.
+Genera una muestra de tamaño $n = 1000$ a partir de la distribución $P(\theta)$, con $\theta = \Sexpr{p}$, dividiendo el trabajo entre los dos nodos (cada uno genera 500 datos). \Sexpr{questions[[1]]}
+
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", questions[[2]])
+))
+@
+
+\item Estimación puntual
+\begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions[3:5]))
+))
+@
+\end{itemize}
+
+\item Estimación por intervalo
+\begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions[6:7]))
+))
+@
+\end{itemize}
+\end{enumerate}
+
+Finalmente, representa gráficamente la distribución a posteriori junto con las estimaciones puntuales (mediante puntos sobre la propia curva de densidad) y los extremos de ambos intervalos (mediante líneas verticales), incluyendo una leyenda.
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.001}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{P2}
+%% \exsection{poisson}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,52 @@
+<<echo=FALSE, results=hide>>=
+
+
+
+  ## QUESTION/ANSWER GENERATION
+  nq = 4
+  solution <- options <- rep(list(""), nq)
+  questions = list()
+  cloze_type <- as.list(rep('num',nq)) 
+  
+  
+  punto = sample(2:4, 1)
+
+  # Generamos probabilidades aleatorias bajo las restricciones del problema
+  # P(X < punto) + P(X = punto) + P(X > punto) = 1
+  # P(X < punto) = a, P(X > punto) = b => P(X = punto) = 1 - a - b
+  p_menor <- sample(seq(0.2, 0.6, by = 0.05), 1)
+  p_mayor <- sample(seq(0.2, 1 - p_menor - 0.05, by = 0.05), 1)
+  p_igual <- 1 - p_menor - p_mayor
+  
+  # Calcular P(X < punto+1)= P(X <= punto) = P(X < punto) + P(X = punto)
+  p_menor_eq <- p_menor + p_igual
+
+  sol = paste(c(p_igual, p_menor_eq), collapse = '|')
+  cloze_type = "num|num"
+
+@
+\begin{question}
+Sea una variable aleatoria $X$ que toma uno de los valores $1$, $2$, $3$, $4$ o $5$. Si $P(X<\Sexpr{punto}) = \Sexpr{p_menor}$ y $P(X > \Sexpr{punto}) = \Sexpr{p_mayor}$, calcula:
+
+
+\begin{itemize}
+  \item $P(X = \Sexpr{punto})$. ~##ANSWER1##~
+  \item $P(X < \Sexpr{punto+1})$.  ~##ANSWER2##~
+\end{itemize}
+ 
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{EC5}
+%% \exsection{VAD-teorica}
+%% \exextra[numwidth,logical]{6}
+
+

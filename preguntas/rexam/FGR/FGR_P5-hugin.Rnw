@@ -1,0 +1,407 @@
+\documentclass[11pt]{article}
+
+\begin{document}
+
+% Descripción de la actividad
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- list()
+
+no_code <- list()
+
+library(bnlearn)
+library(gRain)
+
+# 1. Estructura del DAG (causas -> efectos)
+dag <- model2network(paste0(
+  "[D1][D2][D3][C1][C2][R]",
+  "[A|D1:D2:D3]",
+  "[P|C1:C2]",
+  "[S|R:P:A]"
+))
+
+# Parámetros aleatorios para las distribuciones y tiempo de evaluación
+mu_r  <- sample(8:11, 1)                 # Esperanza de vida de la tarjeta de red (años)
+mu_p  <- sample(2:4, 1)                  # Esperanza de vida de cada procesador (años)
+alpha <- sample(2:3, 1)                  # Parámetro alpha de Weibull para los discos
+beta  <- sample(2:3, 1)                  # Parámetro beta de Weibull para los discos
+t     <- sample(1:4, 1)                  # Número de años aleatorio para evaluar el sistema
+
+# 2. Probabilidades base para un instante t (en años)
+p_d <- 1 - exp(-(t / alpha)^beta)        # Weibull (alpha, beta)
+p_c <- 1 - exp(-t / mu_p)                # Exponencial (media = mu_p años)
+p_r <- 1 - exp(-t / mu_r)                # Exponencial (media = mu_r años)
+
+# 3. Vector p indexado según la captura
+p <- numeric(52)
+
+# --- Tabla S: p1 a p16 (columnas: R, P, A; filas: s, !s) ---
+p[1:2]   <- c(1, 0)  # r,  p,  a  -> p1, p2
+p[3:4]   <- c(1, 0)  # r,  p, !a  -> p3, p4
+p[5:6]   <- c(1, 0)  # r, !p,  a  -> p5, p6
+p[7:8]   <- c(1, 0)  # r, !p, !a  -> p7, p8
+p[9:10]  <- c(1, 0)  # !r, p,  a  -> p9, p10
+p[11:12] <- c(1, 0)  # !r, p, !a  -> p11, p12
+p[13:14] <- c(1, 0)  # !r,!p,  a  -> p13, p14
+p[15:16] <- c(0, 1)  # !r,!p, !a  -> p15, p16
+
+# --- Tabla A: p17 a p32 (columnas: D3, D2, D1; filas: a, !a) ---
+p[17:18] <- c(1, 0)  # d3, d2,  d1 -> p17, p18
+p[19:20] <- c(0, 1)  # d3, d2, !d1 -> p19, p20
+p[21:22] <- c(0, 1)  # d3,!d2,  d1 -> p21, p22
+p[23:24] <- c(0, 1)  # d3,!d2, !d1 -> p23, p24
+p[25:26] <- c(0, 1)  # !d3, d2, d1 -> p25, p26
+p[27:28] <- c(0, 1)  # !d3, d2,!d1 -> p27, p28
+p[29:30] <- c(0, 1)  # !d3,!d2, d1 -> p29, p30
+p[31:32] <- c(0, 1)  # !d3,!d2,!d1 -> p31, p32
+
+# --- Nodos raíz visibles en la captura ---
+p[33:34] <- c(p_d, 1 - p_d)  # D1: d1 (p33), !d1 (p34)
+p[35:36] <- c(p_c, 1 - p_c)  # C1: c1 (p35), !c1 (p36)
+p[37:38] <- c(p_r, 1 - p_r)  # R:  r  (p37), !r  (p38)
+
+# --- Tabla P: p39 a p46 (columnas: C2 [c2, !c2], C1 [c1, !c1]; filas: p, !p) ---
+p[39:40] <- c(1, 0)  # c2,  c1  -> p39, p40
+p[41:42] <- c(0, 1)  # c2, !c1  -> p41, p42
+p[43:44] <- c(0, 1)  # !c2, c1  -> p43, p44
+p[45:46] <- c(0, 1)  # !c2,!c1  -> p45, p46
+
+# --- Resto de nodos raíz ---
+p[47:48] <- c(p_d, 1 - p_d)  # D2: d2, !d2
+p[49:50] <- c(p_d, 1 - p_d)  # D3: d3, !d3
+p[51:52] <- c(p_c, 1 - p_c)  # C2: c2, !c2
+
+# 4. Construcción de las CPTs a partir de p
+cpt_S <- array(
+  p[1:16],
+  dim = c(2, 2, 2, 2),
+  dimnames = list(
+    S = c("s", "!s"),
+    A = c("a", "!a"),
+    P = c("p", "!p"),
+    R = c("r", "!r")
+  )
+)
+
+cpt_A <- array(
+  p[17:32],
+  dim = c(2, 2, 2, 2),
+  dimnames = list(
+    A  = c("a", "!a"),
+    D1 = c("d1", "!d1"),
+    D2 = c("d2", "!d2"),
+    D3 = c("d3", "!d3")
+  )
+)
+
+cpt_D1 <- matrix(p[33:34], nrow = 2, dimnames = list(D1 = c("d1", "!d1")))
+cpt_C1 <- matrix(p[35:36], nrow = 2, dimnames = list(C1 = c("c1", "!c1")))
+cpt_R  <- matrix(p[37:38], nrow = 2, dimnames = list(R  = c("r",  "!r")))
+
+cpt_P <- array(
+  p[39:46],
+  dim = c(2, 2, 2),
+  dimnames = list(
+    P  = c("p", "!p"),
+    C1 = c("c1", "!c1"),
+    C2 = c("c2", "!c2")
+  )
+)
+
+cpt_D2 <- matrix(p[47:48], nrow = 2, dimnames = list(D2 = c("d2", "!d2")))
+cpt_D3 <- matrix(p[49:50], nrow = 2, dimnames = list(D3 = c("d3", "!d3")))
+cpt_C2 <- matrix(p[51:52], nrow = 2, dimnames = list(C2 = c("c2", "!c2")))
+
+# 5. Red bayesiana ajustada
+bn <- custom.fit(
+  dag,
+  dist = list(
+    D1 = cpt_D1, D2 = cpt_D2, D3 = cpt_D3,
+    C1 = cpt_C1, C2 = cpt_C2, R  = cpt_R,
+    A  = cpt_A,  P  = cpt_P,  S  = cpt_S
+  )
+)
+
+# Convertir el objeto 'bn' de bnlearn a 'grain' y compilar el junction tree
+gr <- compile(as.grain(bn))
+
+query_bn <- function(gr, query_str) {
+  # Limpiar espacios
+  q <- gsub("\\s+", "", query_str)
+  
+  # Extraer el contenido dentro de P(...)
+  inner <- sub("^P\\((.*)\\)$", "\\1", q)
+  if (identical(inner, q)) {
+    stop("Formato inválido. Usa 'P(X=x)' o 'P(X=x|Y=y)'.")
+  }
+  
+  # Separar objetivo (X=x) y evidencia opcional (Y=y)
+  parts <- strsplit(inner, "\\|")[[1]]
+  if (length(parts) > 2) {
+    stop("Formato inválido. Solo se permite un '|' separando objetivo y evidencia.")
+  }
+  
+  # Parsear variable objetivo X=x
+  target_parts <- strsplit(parts[1], "=")[[1]]
+  if (length(target_parts) != 2) {
+    stop("Objetivo inválido. Debe tener la forma 'X=x'.")
+  }
+  target_node  <- target_parts[1]
+  target_state <- target_parts[2]
+  
+  # Aplicar evidencia si existe
+  gr_query <- gr
+  if (length(parts) == 2 && nzchar(parts[2])) {
+    ev_items <- strsplit(parts[2], ",")[[1]]
+    ev_nodes  <- character(length(ev_items))
+    ev_states <- character(length(ev_items))
+    
+    for (i in seq_along(ev_items)) {
+      kv <- strsplit(ev_items[i], "=")[[1]]
+      if (length(kv) != 2) {
+        stop(paste0("Evidencia inválida: '", ev_items[i], "'. Debe tener la forma 'Y=y'."))
+      }
+      ev_nodes[i]  <- kv[1]
+      ev_states[i] <- kv[2]
+    }
+    
+    gr_query <- setEvidence(gr, nodes = ev_nodes, states = ev_states)
+  }
+  
+  # Calcular distribución marginal/condicional y extraer el estado solicitado
+  probs <- querygrain(gr_query, nodes = target_node, type = "marginal")[[target_node]]
+  
+  if (!target_state %in% names(probs)) {
+    stop(paste0("El estado '", target_state, "' no existe para el nodo '", target_node, "'."))
+  }
+  
+  return(unname(probs[target_state]))
+}
+
+idx <- setdiff(1:46, 33:38)
+idx <- c(33 + sample(c(0, 1), 1), 35 + sample(c(0, 1), 1), 37 + sample(c(0, 1), 1), sample(idx))
+@
+
+<<echo=FALSE, results=hide>>=
+###### PREGUNTA probabilidad de la tabla  ######
+sub_i = length(questions) + 1
+pquest = paste0("p", idx[sub_i], ": ##ANSWER", sub_i, "##")
+
+sol_num = p[idx[sub_i]]
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = ""
+cloze_type[[length(solutions)]] = 'num'
+no_code = append(no_code, sub_i)
+
+###### PREGUNTA probabilidad de la tabla  ######
+sub_i = length(questions) + 1
+pquest = paste0("p", idx[sub_i], ": ##ANSWER", sub_i, "##")
+
+sol_num = p[idx[sub_i]]
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = ""
+cloze_type[[length(solutions)]] = 'num'
+no_code = append(no_code, sub_i)
+
+###### PREGUNTA probabilidad de la tabla  ######
+sub_i = length(questions) + 1
+pquest = paste0("p", idx[sub_i], ": ##ANSWER", sub_i, "##")
+
+sol_num = p[idx[sub_i]]
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = ""
+cloze_type[[length(solutions)]] = 'num'
+no_code = append(no_code, sub_i)
+
+###### PREGUNTA probabilidad de la tabla  ######
+sub_i = length(questions) + 1
+pquest = paste0("p", idx[sub_i], ": ##ANSWER", sub_i, "##")
+
+sol_num = p[idx[sub_i]]
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = ""
+cloze_type[[length(solutions)]] = 'num'
+no_code = append(no_code, sub_i)
+
+###### PREGUNTA probabilidad de la tabla  ######
+sub_i = length(questions) + 1
+pquest = paste0("p", idx[sub_i], ": ##ANSWER", sub_i, "##")
+
+sol_num = p[idx[sub_i]]
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = ""
+cloze_type[[length(solutions)]] = 'num'
+no_code = append(no_code, sub_i)
+
+###### PREGUNTA probabilidad de la tabla  ######
+sub_i = length(questions) + 1
+pquest = paste0("p", idx[sub_i], ": ##ANSWER", sub_i, "##")
+
+sol_num = p[idx[sub_i]]
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = ""
+cloze_type[[length(solutions)]] = 'num'
+no_code = append(no_code, sub_i)
+
+###### PREGUNTA probabilidad de la tabla  ######
+sub_i = length(questions) + 1
+pquest = paste0("p", idx[sub_i], ": ##ANSWER", sub_i, "##")
+
+sol_num = p[idx[sub_i]]
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = ""
+cloze_type[[length(solutions)]] = 'num'
+no_code = append(no_code, sub_i)
+
+###### PREGUNTA probabilidad de la tabla  ######
+sub_i = length(questions) + 1
+pquest = paste0("p", idx[sub_i], ": ##ANSWER", sub_i, "##")
+
+sol_num = p[idx[sub_i]]
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = ""
+cloze_type[[length(solutions)]] = 'num'
+no_code = append(no_code, sub_i)
+
+###### PREGUNTA probabilidad marginal  ######
+sub_i = length(questions) + 1
+
+if (runif(1) < 0.5) {
+  s = "Probabilidad de que se produzca un fallo en el sistema"
+  sol_num = query_bn(gr, "P(S = s)")
+} else {
+  s = "Probabilidad de que no se produzca un fallo en el sistema"
+  sol_num = query_bn(gr, "P(S = !s)")
+}
+
+pquest = paste0(s, ": ##ANSWER", sub_i, "##")
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = ""
+cloze_type[[length(solutions)]] = 'num'
+no_code = append(no_code, sub_i)
+
+###### PREGUNTA probabilidad condicional  ######
+sub_i = length(questions) + 1
+
+idx_cond <- sample(1:4, 1)
+
+if (idx_cond == 1) {
+  s = "Probabilidad de que no falle el sistema sabiendo que ha fallado D1."
+  sol_num = query_bn(gr, "P(S = !s  | D1  = d1)")
+} else if (idx_cond == 2) {
+  s = "Probabilidad de que no falle el sistema sabiendo que no ha fallado C1."
+  sol_num = query_bn(gr, "P(S = !s  | C1  = !c1)")
+} else if (idx_cond == 3) {
+  s = "Probabilidad de que falle D1 sabiendo que ha fallado el sistema"
+  sol_num = query_bn(gr, "P(D1 = d1  | S  = s)")
+} else if (idx_cond == 4) {
+  s = "Probabilidad de que falle D1 sabiendo que ha fallado D2"
+  sol_num = query_bn(gr, "P(D1 = d1  | D2 = d2)")
+}
+
+pquest = paste0(s, ": ##ANSWER", sub_i, "##")
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol_num))
+options[[length(solutions)]] = ""
+cloze_type[[length(solutions)]] = 'num'
+no_code = append(no_code, sub_i)
+@
+
+<<echo=FALSE, results=hide>>=
+## Preparar metainformación Cloze ----
+sol_string = paste(
+  sapply(seq_along(solutions), function(k) {
+    if (cloze_type[[k]] == "schoice") {
+      paste(solutions[[k]], collapse = "")
+    } else {
+      as.character(solutions[[k]])
+    }
+  }),
+  collapse = "|"
+)
+
+cloze_string = paste(unlist(cloze_type), collapse = "|")
+
+all_options = unlist(options)
+all_options = all_options[all_options != ""]
+@
+
+\begin{question}
+
+Considera el siguiente escenario: el servidor de una organización deja de funcionar cuando ocurre una avería en al menos uno de los siguientes componentes: tarjeta de red, sistema de almacenamiento o procesador. El servidor dispone de dos procesadores (CPUs), de modo que la avería de uno de ellos no interrumpe el servicio. Asimismo, el sistema de almacenamiento cuenta con tres discos duros redundantes. Los tiempos de vida de la tarjeta de red y de los procesadores están modelados por distribuciones exponenciales y tienen una esperanza de vida de \Sexpr{mu_r} y \Sexpr{mu_p} años respectivamente. El tiempo de vida de los discos viene determinado por una distribución de Weibull con parámetros $\alpha = \Sexpr{alpha}$ y $\beta = \Sexpr{beta}$.
+
+Representa dicho escenario mediante un árbol de fallos y calcula la probabilidad de fallo del sistema antes de \Sexpr{t} \Sexpr{ifelse(t == 1, "año", "años")}. A continuación, utilizando la herramienta \textbf{Hugin}, modela la red bayesiana equivalente a dicho árbol de fallos con la siguiente estructura.\\[5pt]
+
+<<echo=FALSE, results=hide>>=
+include_supplement("bnet.png")
+@
+
+\begin{center}
+\includegraphics[width=0.8\textwidth]{bnet.png}
+\end{center}\\[5pt]
+
+Variables:
+
+\begin{itemize}
+  \item \texttt{S}: fallo del servidor.
+  \item \texttt{A}: fallo del sistema de almacenamiento.
+  \item \texttt{P}: fallo del sistema de procesadores.
+  \item \texttt{R}: fallo de la tarjeta de red.
+  \item \texttt{D1}, \texttt{D2}, \texttt{D3}: fallo de cada uno de los tres discos duros
+  \item \texttt{C1}, \texttt{C2}: fallo de cada una de las CPUs.
+\end{itemize}
+
+\textit{Sobre la notación: una variable X discreta puede tomar los valores x (verdadero) y !x (falso).}\\[15pt]
+
+Indica el valor de las siguientes probabilidades. Para algunas será necesario hacer inferencia en Hugin:
+
+\begin{enumerate}
+<<echo = FALSE, results=tex>>=
+for (k in no_code) {
+  cat(paste0("\\item ", questions[[k]], "\n"))
+}
+@
+\end{enumerate}
+
+<<echo=FALSE, results=tex>>=
+if (length(all_options) > 0) {
+  answerlist(all_options, markup = "latex")
+}
+@
+\\[5pt]
+
+\textbf{Importante:} debes realizar una captura de pantalla del programa Hugin donde se calcula la última probabilidad y subirla en la siguiente pregunta. En caso de no hacerlo, se puntuará con 0 todo el ejercicio.
+
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol_string}}
+%% \exclozetype{\Sexpr{cloze_string}}
+%% \extol{0.01}
+%% \exname{hugin}
+%% \exsection{P5/hugin}
+
+\end{document}

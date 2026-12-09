@@ -1,0 +1,287 @@
+<<echo=FALSE, results=hide>>=
+## DATA GENERATION ----
+
+create_table <- function() {
+  library(MASS)
+  # Tiempo: tiempo en horas de entrenamiento semanal
+  # Distancia: Distancia en km recorrida a lo largo de la semana
+  
+  
+  det_R = FALSE
+  
+  while(det_R==FALSE){
+    n = sample(120:200,1)
+    r1 = runif(1, 0.6, 0.9) # correlacion 
+    s = sample(c(-1,1),1)
+    r1 = r1*s
+
+    
+    R = matrix(c(1, r1, r1, 1), nrow = 2)
+    det(R)
+    
+    if(det(R)>0){
+      det_R = TRUE
+      df = as.data.frame(mvrnorm(n=n, mu=c(0,0), Sigma=R, empirical=TRUE))
+    }
+  }
+  
+  
+  # Reparametrizar variables al intervalo [a,b]
+
+  scaleInterval = function(x, a, b){
+    ((x-min(x))/(max(x)-min(x))*(b-a))+a
+  }
+  
+  xmin = sample(5:8, 1)
+  xmax = sample(12:16, 1)
+  ymin = sample(8:12, 1)
+  ymax = sample(20:30,1)
+  x = round(scaleInterval(df$V1, xmin, xmax),2)
+  y = round(scaleInterval(df$V2, ymin, ymax),2)
+  
+  dat = data.frame(Tiempo = x, Distancia = y)
+  
+  return(dat)
+}
+
+
+# X (Publicaciones): nº de publicaciones mensuales en redes sociales
+# Y (Seguidores): nº de nuevos seguidores mensuales
+
+dat <- create_table()
+  
+haven::write_sav(dat, 'Corredores.sav')
+plot(dat)
+
+summary(dat)
+n = nrow(dat)
+
+
+
+## MODEL FIT GENERATION ----
+model.fit = function(dat, dep){
+  d = which(colnames(dat)== dep)
+  new.names = c('X', 'X')
+  new.names[d] = 'Y'
+  
+  colnames(dat) = new.names
+  
+  ### LINEAL ----
+  mlin = lm(Y~X, dat)
+  r2_mlin = summary(mlin)$r.square
+  coef_mlin = coef(mlin)
+  
+  
+  ### CUADRATICA ----
+  dat$X2 = dat$X^2
+  mquad = lm(Y~X+X2, data = dat)
+  r2_mquad = summary(mquad)$r.squared
+  coef_mquad = coef(mquad)
+  
+  ### POTENCIA ----
+  mpot = lm(log(Y)~log(X), data = dat)
+  a = exp(coef(mpot))[1]
+  b = coef(mpot)[2]
+  coef_mpot = c(a,b)
+  r2_mpot = summary(mpot)$r.squared
+  
+  ### INVERSA -----
+  y = dat$Y
+  x = 1/dat$X
+  minv = lm(y~x)
+  coef_minv = coef(minv)
+  r2_minv = summary(minv)$r.squared
+  
+  ### EXPONENCIAL ----
+  mexp = lm(log(Y)~X, data = dat)
+  a = exp(coef(mexp))[1]
+  b = coef(mexp)[2]
+  coef_mexp = c(a, b)
+  r2_mexp = summary(mexp)$r.squared
+  
+  mres = data.frame(Modelo = c('Lineal', 'Cuadrático', 'Potencial', 'Hiperbólico', 'Exponencial'),
+             R2 = c(r2_mlin, r2_mquad, r2_mpot, r2_minv, r2_mexp),
+             Coef_a = c(coef_mlin[1], coef_mquad[1], coef_mpot[1], coef_minv[1], coef_mexp[1]),
+             Coef_b = c(coef_mlin[2], coef_mquad[2], coef_mpot[2], coef_minv[2], coef_mexp[2]),
+             Coef_c = c(NA, coef_mquad[3], NA, NA,NA)
+             )
+  
+return(list(mres = mres,
+            modelos = list(mlin, mquad, mpot, minv, mexp)))
+}
+
+
+
+## QUESTION/ANSWER GENERATION
+questions <- list()
+solutions <- list()
+
+mfit = model.fit(dat, dep = "Distancia")
+mres = mfit$mres
+
+
+k = sample(c(3:5),1)
+
+# Q1: AJUSTAR MODELO ----
+modelo = switch (k,
+  "$$y = a+bx$$",
+  "$$y = a+ b x + c x^2$$",
+  "$$y = a  x^b$$",
+  "$$y = a + \\\\frac{b}{x}$$",
+  "$$y = a e^{bx}$$"
+)
+
+
+
+solutions[[1]] = mres[k,3] # coeficiente a
+solutions[[2]] = mres[k,4] # coeficiente b
+
+# Q1: VARIABILIDAD EXPLICADA, R2 ----
+
+solutions[[3]] = mres[k,2] #R2
+
+
+# Q2: COMPARAR MODELOS ----
+k2 = sort(sample(setdiff(2:5,k), 3))
+if(k2[3]==4){
+  q2 = paste0(mres[k2,1], c(", ", " e ", ""), collapse = '')
+}else{
+  q2 = paste0(mres[k2,1], c(", ", " y ", ""), collapse = '')
+}
+
+op2 = mres[k2,1]
+
+sol2 = c(0,0,0)
+sol2[which.max(mres[k2,2])] = 1
+
+
+sol2 = paste0(sol2, collapse = '')
+
+solutions[[4]] = sol2
+
+# Q2: PREDICCION -----
+rng = range(dat$Tiempo)
+x0 = sample(rng[1]:rng[2],1)
+
+best.fit.s = mres[k2,][which.max(mres[k2,2]),]
+k3 = as.numeric(rownames(best.fit.s))
+
+
+a = best.fit.s[[3]]
+b = best.fit.s[[4]]
+c = best.fit.s[[5]]
+
+pred = switch (k3,
+  a+b*x0,
+  a+b*x0+c*x0^2,
+  a*x0^b,
+  a + b/x0,
+  a*exp(b*x0)
+)
+
+solutions[[5]] = pred
+
+
+# Q3: REGRESIÓN LINEAL ----
+
+# pendiente
+mfit2 = model.fit(dat, dep = "Tiempo")
+mres2 = mfit2$mres
+solutions[[6]] = mres2[1,4]
+
+# relacion
+op3 = c('No hay relación', 'Existe una relación inversa', 'Existe una relación directa')
+sol3 = c(0,0,0)
+i3 = ifelse(mres2[1,4]>0,3,2)
+sol3[i3] = 1
+
+sol3 = paste0(sol3, collapse = '')
+solutions[[7]] = sol3
+
+
+
+
+## REORDENAR
+
+o = 1:7
+
+ans = list("", "", "", op2, "", "", op3)
+ans = ans[o]
+
+options = unlist(ans)
+
+cloze_type = list('num', "num", "num", "schoice", "num", "num", "schoice")
+cloze_type = cloze_type[o]
+cloze_type = unlist(cloze_type)
+
+questions <- questions[o]
+solutions <- solutions[o]
+
+sol = paste(unlist(solutions), collapse = "|")
+cloze_type = paste(cloze_type, collapse = '|')
+
+@
+
+\begin{question}
+Un club de atletismo quiere analizar la relación entre la distancia recorrida durante la semana y el tiempo de entrenamiento de sus miembros. A partir de una muestra de \Sexpr{n} miembros, el archivo \url{Corredores.sav} contiene las siguientes variables:
+
+\begin{itemize}
+\item Tiempo: representa la cantidad de horas de entrenamiento en la última semana de cada miembro.
+\item Distancia: representa la distancia recorrida en kilometros durante los entrenamientos de la última semana.
+\end{itemize}
+
+Utilizando los datos de ese archivo, contesta a las siguientes preguntas usando al menos \textbf{3 decimales}. Expresa el resultado en porcentaje SOLO si se pide explícitamente.
+
+
+\begin{enumerate}
+\item Para explicar la \textit{distancia} recorrida por los miembros según el \textit{tiempo} dedicado al entrenamiento, ajusta un modelo de la forma
+
+\Sexpr{modelo}
+
+\begin{itemize}
+\item Devuelve los coeficientes del modelo ajustado.
+
+\begin{tabular}{|cc|}
+\hline
+   $a$ & ~##ANSWER1##~  \\ \hline
+   $b$ & ~##ANSWER2##~  \\ 
+
+\hline
+\end{tabular}
+
+\item ¿Qué proporción de variabilidad de la variable \textit{Distancia} queda explicado por el modelo ajustado?(R^2) ~##ANSWER3##~
+\end{itemize}
+
+\item Ajusta los modelos de regresión \Sexpr{q2} que permitan explicar la \textit{distancia} semanal en función del \textit{tiempo} de entrenamiento. 
+\begin{itemize}
+\item ¿Qué modelo es más fiable? ~##ANSWER4##~
+\item Utilizando el modelo más fiable, obtén una predicción de la \textit{distancia} semanal que tendrá un socio que realiza \Sexpr{x0} horas de entrenamiento semanales. ~##ANSWER5##~
+
+\end{itemize}
+
+\item Ajusta un modelo de regresión Lineal que permita estudiar el \textit{tiempo} de entrenamiento semanal en función de la \textit{distancia} mensual recorrida. 
+
+\begin{itemize}
+\item ¿Cuánto se espera que varíe la distancia semanal por cada hora semanal de entrenamiento? ~##ANSWER6##~
+\item ¿Cómo es la relación entre las variables? ~##ANSWER7##~
+\end{itemize}
+\end{enumerate}
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+
+\end{question}
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.001}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{Tema2}
+%% \exsection{Regresion}
+%% \exextra[numwidth,logical]{6}

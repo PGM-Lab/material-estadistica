@@ -1,0 +1,518 @@
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 9)
+RNGversion("4.6.1")
+@
+
+<<echo = FALSE, results = hide>>=
+options(prompt = " ", continue = " ")
+@
+
+
+
+<<Cargar datos, echo=FALSE, results=hide>>=
+### Datos
+# load("mnist.RData")
+
+## Semilla
+seed_train = sample(1:10000, 1)
+seed_test = sample(1:10000, 1)
+@
+
+
+<<Funcion representar imagen, echo=FALSE, results=hide>>=
+  img <- function(im){
+    m = matrix(im, ncol = 28, byrow = T)
+
+    # Rotar la imagen a la derecha
+    m2 = m
+    for(i in 1:nrow(m)){
+      m2[,(29-i)] = m[i,] # la fila i-ésima pasa a ser la columna 29-i-ésima
+    }
+    image(1:28, 1:28, z = m2, col=gray((0:255)/255))
+  }
+@
+
+
+<<subconjuntos>>=
+# TRAIN
+  n = nrow(mnist$train$images) # número de imágenes
+
+  set.seed(seed_train) 
+  index_train = sample(n, 10000)
+  
+  x_train = mnist$train$images[index_train,] 
+  y_train = mnist$train$labels[index_train] 
+
+# TEST
+  set.seed(seed_test) 
+  index_test = sample(nrow(mnist$test$images), 1000)
+  
+  x_test = mnist$test$images[index_test,]
+  y_test = mnist$test$labels[index_test]
+  
+# Nombrar variables
+  colnames(x_train) = paste0('X_',1:784)
+  colnames(x_test) = paste0('X_',1:784)
+  
+# Coercionar valores
+  x_train = apply(x_train, 2, as.numeric)
+  y_train = as.factor(y_train)
+@
+
+<<NB completo>>=
+train_nb = naive_bayes(x = x_train, y = y_train)
+y_hat = predict(train_nb, newdata = x_test)
+cm = table(y_test, y_hat)
+acc1 = sum(diag(cm))/sum(cm)
+@
+
+<<NB selectivo>>=
+nzv = nearZeroVar(x_train)
+selected = setdiff(1:784,nzv)
+
+train_nb_sel = naive_bayes(x = x_train[,selected], y = y_train)
+y_hat_sel = predict(train_nb_sel, x_test[,selected])
+cm_sel = table(y_test, y_hat_sel)
+acc2 = sum(diag(cm_sel))/sum(cm_sel)
+
+@
+
+<<preguntas, echo=FALSE, results=hide>>=
+###### PREGUNTA ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  xi = sample(selected, 1)
+  cj = sample(0:9, 1)
+  
+  pquest = paste0("¿Cuál es el valor estimado de la media para la variable predictora X_", xi, ", dado que la clase toma el valor ", cj, "?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  psol = train_nb$tables[[xi]]["mean", as.character(cj)]
+  
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+
+###### PREGUNTA ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+
+  pquest = paste0("¿Cuál es la probabilidad $P(C = ",cj,")$ que ha estimado el modelo a partir de los datos de entrenamiento?")
+  
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  psol = unname(train_nb$prior[as.character(cj)])
+  
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)  
+  
+###### PREGUNTA ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("¿Cuál es la tasa de acierto global del modelo NB completo? Expresa el valor en tanto por 1.")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  psol = acc1
+  
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+  
+  
+###### PREGUNTA ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  d_obs = as.character(sample(0:9, 1))
+  
+  d_pred = as.character(sample(setdiff(0:9, d_obs), 1))
+  
+  pquest = paste0("¿Cuántas imágenes que realmente eran el dígito ", d_obs, " fueron clasificadas erróneamente por el modelo como el dígito ", d_pred, "?")
+  
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  psol = cm[d_obs,d_pred]
+  
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+
+###### PREGUNTA ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("¿Cuál es el dígito que presenta la menor tasa de acierto individual?")
+  
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  psol = as.numeric(names(sort(diag(cm)/rowSums(cm)))[1])
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+  
+###### PREGUNTA ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("¿Cuántas variables predictoras son identificadas con varianza cero o casi cero mediante la función \\verb|nearZeroVar|?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  psol = length(nzv)
+  
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+  
+###### PREGUNTA ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("¿Cuál es la tasa de acierto del modelo NB selectivo? Expresa el valor en tanto por 1.")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  psol = acc2
+  
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+
+###### PREGUNTA ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("¿Cuántas imágenes que realmente eran el dígito ", d_obs, " fueron clasificadas erróneamente por el modelo como el dígito ", d_pred, "?")
+  
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  psol = cm_sel[d_obs,d_pred]
+  
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+
+###### PREGUNTA ######
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("Comparando la tasa de acierto individual entre el modelo completo y el selectivo, ¿cuál es el dígito (del 0 al 9) que experimenta la mayor mejora de precisión?")
+  
+  
+  rec1 = diag(cm)/rowSums(cm)
+  rec2 = diag(cm_sel)/rowSums(cm_sel)
+  
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  psol = as.numeric(names(sort(rec2-rec1, decreasing = T))[1])
+  questions = append(questions, pquest)
+  solutions = append(solutions, psol)
+
+@
+
+<<echo=FALSE, results=hide>>=
+## METAINFORMACION ----
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+@
+
+
+
+\begin{question}
+
+\section{Introducción}
+La base de datos MNIST consiste en una serie de imágenes de dígitos manuscritos del 0 al 9.
+Para realizar la práctica, carga la base de datos MNIST, disponible en el paquete \verb|dslabs|.
+<<echo = TRUE, eval = FALSE, prompt = FALSE>>=
+# Cargar datos
+mnist = read_mnist()
+@
+
+El objeto mnist es una lista que contiene 2 elementos: \verb|train| y \verb|test|.
+Los elementos \verb|train| y \verb|test|, a su vez, son listas, que contienen:
+\begin{itemize}
+\item \verb|images|: una matriz con los valores de cada pixel de cada imagen. Cada fila de esta matriz corresponde con una imagen de $28 \times 28$ píxeles. Cada columna representa el nivel de gris de cada uno de esos píxeles, tomando valores entre 0 y 255. En el modelo naive Bayes (NB), cada una de estas columnas, $X_1, \dots, X_{784}$, será una \textbf{variable predictora}.
+<<eval = F>>=
+  # Seleccionar la primera imagen del conjunto train
+  mnist$train$images[1,]
+@
+
+\item \verb|labels|: un vector con el dígito correspondiente a cada imagen. En el modelo NB, esta será la \textbf{variable clase} $C$ (la que queremos predecir).
+<<eval = F>>=
+  # Seleccionar la etiqueta de la primera imagen del conjunto train
+  mnist$train$labels[1]
+@
+\end{itemize}
+
+¿Notas alguna diferencia en cómo se seleccionan imágenes y etiquetas?
+
+
+Para representar una imagen, puedes usar la función \verb|image()|. Como cada imagen es una fila de la matriz (es decir, un vector), primero hay que transformarla a matriz.
+<<>>=
+  # Seleccionar una imagen
+  im = mnist$train$images[1,] 
+  # Convertir el vector a una matriz cuadrada de orden 28, rellenando por filas (byrow = TRUE)
+  m = matrix(im, ncol = 28, byrow = T) 
+  # Representar la imagen
+  image(1:28, 1:28, z = m) 
+@
+
+
+¿Hay algún problema con esta imagen?
+
+
+Para rotar la imagen, podemos ejecutar el siguiente código:
+<<>>=
+  ## Rotar la imagen a la derecha
+  m2 = m
+  for(i in 1:nrow(m)){
+    m2[,(29-i)] = m[i,] # la fila i-ésima pasa a ser la columna 29-i-ésima
+  }
+  image(1:28, 1:28, z = m2, col = gray((0:255)/255)) # imagen del dígito OK
+
+@
+
+Crea una función para visualizar correctamente una imagen cualquiera de mnist. El argumento de la función debe ser una imagen en forma vectorial.
+<<eval = F>>=
+  img = function(COMPLETAR){
+      COMPLETAR
+    }
+@
+
+
+
+
+\section{Preparación de datos}
+\subsection{Muestreo del conjunto train}
+Construiremos modelos con un subconjunto del total de las imágenes de entrenamiento. Para ello, selecciona aleatoriamente 10 mil índices (entre 1 y 60 mil) con la función \verb|sample()|, usando la semilla $s = \Sexpr{seed_train}$.
+
+<<eval = F>>=
+  # Crea un vector que represente el índice de las 10 mil imágenes seleccionadas, aplicando la semilla
+  index_train = COMPLETAR
+      
+  # Selecciona las imágenes y etiquetas del conjunto "train" correspondientes a index_train
+  x_train = mnist$train$images[COMPLETAR] # debes obtener una MATRIZ
+  y_train = mnist$train$labels[COMPLETAR] # debes obtener un VECTOR
+    
+@
+
+\subsection{Muestreo del conjunto test}
+Obtén una muestra aleatoria de tamaño mil del conjunto de test, usando la semilla $s = \Sexpr{seed_test}$. 
+<<eval = F>>=
+  index_test = COMPLETAR
+  x_test = COMPLETAR
+  y_test = COMPLETAR
+@
+
+\subsection{Nombrar columnas y coercionar valores}
+Cada columna de \verb|x_train| (\verb|x_test|) es una variable que representa el nivel de gris de un píxel.
+Necesitamos poner nombre a estas columnas para, posteriormente, poder realizar predicciones con nuestro modelo.
+<<eval = F>>=
+  colnames(x_train) = paste0('X_',1:784)
+  colnames(x_test) = COMPLETAR
+@
+
+
+
+Los valores de las variables son de tipo "integer". Vamos a convertir los valores de las variables predictoras a tipo "numeric":
+<<eval = F>>=
+  x_train = apply(x_train, 2, as.numeric)
+
+@
+
+Por otro lado, debemos a convertir los valores de las etiquetas a tipo "factor". Las etiquetas son la variable a predecir por el modelo.
+
+<<eval = F>>=
+  y_train = as.factor(y_train)
+@
+
+\section{Construcción de modelo (I): naive Bayes}
+Construiremos un modelo que asume que las variables predictoras, $X_1, \dots, X_{784}$,  siguen una distribución Normal para cada valor de la clase, $X_i|C = c \sim N(\mu_{ic}, \sigma_{ic})$.
+
+Construiremos este modelo con la función \verb|naive_bayes()| del paquete \verb|naivebayes|.
+<<eval = F>>=
+  # Consulta la ayuda de la función
+  ?naivebayes::naive_bayes
+  # Construye el modelo
+  train_nb = naive_bayes(x = COMPLETAR, y = COMPLETAR)
+@
+
+Podemos consultar la distribución de probabilidad de la variable clase accediendo al elemento \verb|prior|, y a las distribuciones condicionadas de las variables predictoras accediendo al elemento \verb|tables|:
+
+<<eval = F>>=
+# Distribución de probabilidad de la variable clase
+  train_nb$prior
+# Distribución de probabilidad condicionada de cada variable predictora
+  train_nb$tables
+@
+
+
+\begin{enumerate}
+\item ¿Observas algo raro en la distribución de probabilidad condicionada de alguna variable?
+<<echo = FALSE, results=tex>>=
+writeLines(c(
+paste("\\item", questions[1:2])
+))
+@
+\end{enumerate}
+
+\subsection{Precisión del modelo}
+Una vez construido el modelo, evaluaremos su capacidad de generalización ante nuevas imágenes utilizando el conjunto de test, \verb|x_test|.
+Para ello, obtendremos la predicción para cada imagen del test y las compararemos con las etiquetas reales, \verb|y_test|. Utilizaremos la función \verb|predict|.
+
+<<eval = F>>=
+  # Consulta la ayuda de la función
+  ?naivebayes::predict.naive_bayes
+  
+  # Obtén las predicciones
+  y_hat = predict(object = COMPLETAR, newdata = COMPLETAR)
+@
+
+Compara los valores predichos, \verb|y_hat|, con los valores observados, \verb|y_test|, creando una matriz de confusión. Una matriz de confusión es una tabla de doble entrada en la que las filas representan las clases observadas en los datos y las columnas las clases predichas, lo que facilita identificar no solo la precisión global del modelo, sino también qué clases específicas están siendo confundidas entre sí.
+<<eval = F>>=
+  # Matriz de confusión
+  cm = COMPLETAR
+@
+
+A continuación, calculamos la tasa de acierto global del modelo (nº de aciertos/total imágenes clasificadas) usando la matriz de confusión.
+<<eval = F>>=
+  # Tasa de acierto global
+  acc1 = COMPLETAR
+@
+
+\begin{enumerate}
+\setcounter{enumi}{3}
+<<echo = FALSE, results=tex>>=
+writeLines(c(
+paste("\\item", questions[3:5])
+))
+@
+\end{enumerate}
+
+Observa algunas imágenes y la predicción del modelo para esas imágenes:
+<<eval = F>>=
+  i = 10 # cambiar el índice
+  img(x_test[i,])
+  y_hat[i] # predicho
+  y_test[i] # observado
+@
+
+\section{Construcción de modelo (II): naive Bayes selectivo}
+En el apartado anterior vimos que algunas variables tienen varianza cero o casi 0, es decir, toman prácticamente el mismo valor para todas las observaciones.
+Este tipo de variable no aporta capacidad discriminativa y, en el modelo NB, genera inestabilidad numérica al provocar divisiones por cero en el cálculo de la verosimilitud.
+
+Utilizaremos la función \verb|nearZeroVar| del paquete \verb|caret| para identificar el índice de las variables con varianza cero o casi 0.
+
+<<eval = F>>=
+  # Ayuda de la función
+  ?caret::nearZeroVar
+  # Guardamos la posición (índice) de las variables con varianza nula o casi nula
+  nzv = nearZeroVar(x_train)
+  # Visualizamos las variables descartadas (color blanco)
+  img(matrix(1:784 %in% nzv))
+@
+
+Conocemos los índices de las variables que debemos descartar, \verb|nzv|. Necesitamos los índices de las variables NO descartadas. Recuerda que los índices van de 1 a 784. La función \verb|setdiff()| puede resultar de utilidad.
+<<eval = F>>=
+  # Selecciona los índices de las columnas de x_train que NO han sido descartadas 
+  selected = COMPLETAR 
+@
+
+\begin{enumerate}
+\setcounter{enumi}{6}
+<<echo = FALSE, results=tex>>=
+writeLines(c(
+paste("\\item", questions[6])
+))
+@
+\end{enumerate}
+Construye el modelo con las variables seleccionadas.
+<<eval = F>>=
+  # Modelo selectivo
+  train_nb_sel = COMPLETAR
+@
+
+\subsection{Precisión del modelo}
+Obtén la predicción de cada imagen del conjunto de test usando el modelo selectivo. Ten en cuenta que el conjunto \verb|x_test| contiene las 784 variables y el modelo selectivo no.
+
+<<eval = F>>=
+  ## Obtener la predicción de cada observación del conjunto de test
+  y_hat_sel = COMPLETAR
+  
+  # Construir matriz de confusión para calcular la precisión del modelo
+  cm_sel = COMPLETAR
+  
+  ## Calcular la precisión del modelo
+  acc2 = COMPLETAR
+@
+
+\begin{enumerate}
+\setcounter{enumi}{7}
+<<echo = FALSE, results=tex>>=
+writeLines(c(
+paste("\\item", questions[7:9])
+))
+@
+\end{enumerate}
+
+Observa algunas imágenes y la predicción del modelo para esas imágenes:
+<<eval = F>>=
+  i = 10 # cambiar el índice
+  img(x_test[i,])
+  y_hat_sel[i] # predicho
+  y_test[i] # observado
+@
+
+
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.001}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{P4}
+%% \exsection{NB}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

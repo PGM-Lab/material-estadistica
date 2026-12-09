@@ -1,0 +1,532 @@
+<<echo=FALSE, results=hide>>=
+## DATA GENERATION
+  scaleInterval = function(x, a, b){
+    ((x-min(x))/(max(x)-min(x))*(b-a))+a
+  }
+  
+
+  create_table <- function() {
+  library(MASS)
+
+  # X1: Dia_semana (nominal): Día de la semana en la que se toma la medición, cuyos valores son: "Entre_semana" y "Fin_de_semana"
+  # X2: Estacion_muestreo (nominal): Nombre de la estación de muestreo donde se toma la muestra, cuyos valores son: "PNS" (Parque Nicolás Salmerón), "RAx" (Río Andarax), "AvM" (Avenida del Mediterráneo) y "HTr" (Hospital Torrecárdenas).
+  # X3: Viento (cuantitativa): Velocidad del viento, en metros por segundo
+  # X4: Ozono (cuantitaitva): Concentración de ozono, en microgramos por metro cúbico de aire.
+  # X5: Nitrógeno (cuantitativa): Concentración de monóxido de nitrógeno, en microgramos por metro cúbico de aire.
+
+  
+  x1_lab = c("Entre_semana", "Fin_de_semana") 
+  x2_lab = c("PNS", "RAx", "AvM",  "HTr") 
+  
+  n = sample(120:200,1)
+  r12 = runif(1, -0.2, 0.2)
+  r13 = runif(1, 0.3, 0.55)
+  r14 = runif(1, 0.2, 0.5)
+  r15 = runif(1, 0.7, 0.9)
+  
+  r23 = runif(1, -0.55, -0.35)
+  r24 = runif(1, 0.3, 0.6)
+  r25 = runif(1, 0.55, 0.8)
+  
+  r34 = runif(1, -0.8, -0.5)
+  r35 = runif(1, -0.8, -0.5)
+  
+  r45 = runif(1, 0.5, 0.7)
+  
+  M = diag(5)
+  M[1,2:5] = c(r12,r13, r14, r15)
+  M[2,3:5] = c(r23, r24, r25)
+  M[3,4:5] = c(r34, r35)
+  M[4,5] = c(r45)
+  M
+  
+  
+  R = M + t(M) - diag(diag(M))
+  m = Matrix::nearPD(R)$mat
+  df = as.data.frame(mvrnorm(n=n, mu=rep(0, ncol(m)), Sigma=m, empirical=TRUE))
+  df
+  
+  # det_R = FALSE
+  # 
+  # while(det_R==FALSE){
+  #     n = sample(120:200,1)
+  #     r12 = runif(1, -0.2, 0.2)
+  #     r13 = runif(1, 0.3, 0.55)
+  #     r14 = runif(1, 0.2, 0.5)
+  #     r15 = runif(1, 0.7, 0.9)
+  #     
+  #     r23 = runif(1, -0.55, -0.35)
+  #     r24 = runif(1, 0.3, 0.6)
+  #     r25 = runif(1, 0.55, 0.8)
+  #     
+  #     r34 = runif(1, -0.8, -0.5)
+  #     r35 = runif(1, -0.8, -0.5)
+  #     
+  #     r45 = runif(1, 0.5, 0.7)
+  #     
+  #     M = diag(5)
+  #     M[1,2:5] = c(r12,r13, r14, r15)
+  #     M[2,3:5] = c(r23, r24, r25)
+  #     M[3,4:5] = c(r34, r35)
+  #     M[4,5] = c(r45)
+  #     M
+  #     
+  #     
+  #     R = M + t(M) - diag(diag(M))
+  #     R
+  #     eig = eigen(R)$values
+  # 
+  #   if(all(eig>0)){
+  #     det_R = TRUE
+  #     df = as.data.frame(mvrnorm(n=n, mu=rep(0, ncol(R)), Sigma=R, empirical=TRUE))
+  #   }
+  # }
+  
+  summary(df)
+  cor(df)
+
+# Discretizar
+  dat = df
+  
+  
+  # Dia semana
+  v1 = runif(1, 0.35, 0.5)
+  q1 = quantile(df$V1, probs = c(0, v1, 1))
+  dat$V1 = cut(df$V1, breaks = q1, labels = x1_lab, include.lowest = T)
+  
+
+  # Estacion
+
+  v1 = runif(1, 0.15, 0.25)
+  v2 = runif(1, 0.3, 0.45)
+  v3 = runif(1, 0.6, 0.8)
+  q2 = quantile(df$V2, probs = c(0, v1, v2, v3, 1))
+  dat$V2 = cut(df$V2, breaks = q2, labels = x2_lab, include.lowest = T)
+
+  table(dat$V2)
+
+  
+  # Reparametrizar X3 (viento), X4 (ozono), X5 (nitrato)
+  x3min = runif(1,0.2, 1)
+  x3max = runif(1,5,10)
+  x4min = runif(1,0.2, 2)
+  x4max = runif(1,15,25)
+  x5min = runif(1,0.2, 5)
+  x5max = runif(1,50,70)
+  dat$V3 = round(scaleInterval(df$V3, x3min, x3max),1)
+  dat$V4 = round(scaleInterval(df$V4, x4min, x4max),1)
+  dat$V5 = round(scaleInterval(df$V5, x5min, x5max),1)
+  
+  
+  colnames(dat) = c('Dia_semana', 'Punto_muestreo', 'Viento', 'Ozono', 'Nitrogeno')
+  
+  return(dat)
+}
+
+
+
+
+dat <- create_table()
+summary(dat)
+@
+
+
+<<echo=FALSE, results=hide>>=
+write.table(dat, 'contaminacion_aire.xls', row.names = F)
+n = nrow(dat)
+@
+
+
+<<echo=FALSE, results=hide>>=
+## QUESTION/ANSWER GENERATION
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 6)
+
+vars = c("Dia_semana", "Punto_muestreo", "Viento", "Ozono","Nitrógeno")
+
+varsit = c("\\\\textit{Dia_semana}", "\\\\textit{Punto_muestreo}", 
+                        "\\\\textit{Viento}", "\\\\textit{Ozono}",
+                        "\\\\textit{Nitrógeno}")
+@
+
+
+<<echo=FALSE, results=hide>>=
+# CALCULAR TABLA DE FRECUENCIAS I -----
+  # q1 = c(1,2)
+  # v1 = sample(q1, 1)
+  v1 = 2
+  x = dat[,v1]
+  f = sample(1:2, 1)
+
+  questions[[1]] = paste0("Devuelve la distribución de frecuencias ",c("absolutas", "relativas (en \\\\%)")[f]," de la variable ",
+                        varsit[v1])
+  table(x)
+  
+  freq = switch (f,
+    table(x),
+    prop.table(table(x))*100
+  )
+  lab_p1 = names(freq)
+  solutions[[1]] = unname(freq)
+  tb1 = freq
+  tb1[1:4] = paste0( '##ANSWER',1:4,'##')
+@
+
+<<>>=
+questions[[2]] = paste0("Continuando con la variable anterior, ¿tendría sentido calcular las frecuencias acumuladas?")
+
+  op = c('No, ya que es una variable cualitativa nominal', 'Sí, ya que es una variable cualitativa ordinal', 'Sí, ya que es una variable cualitativa nominal', 'No, ya que es una variable cualitativa ordinal') 
+    
+  sol = rep(0, length(op))
+  sol[1] = 1  
+  
+  # Desordenar
+  s = sample(1:length(op))
+  
+  sol = sol[s]
+  op = op[s]
+  
+  solutions[[2]] = paste(sol, collapse = '')
+  options[[2]] = op
+@
+
+
+
+<<echo=FALSE, results=hide>>=
+# TABLA FRECUENCIAS BIDIMENSIONAL-----
+  
+  
+# 2 variables cuantitativas al azar
+q1 = sample(c(3:5),2)
+
+# Nº intervalos
+br = sample(c(2:4), 2)
+
+
+# Variables agrupadas
+V1 = cut(dat[,q1[1]], breaks = br[1], include.lowest = T, right = T, labels = c(1:br[1]))
+V2 = cut(dat[,q1[2]], breaks = br[2], include.lowest = T, right = T, labels = c(1:br[2]))
+
+#frecuencias absolutas
+freqA = table(V1, V2)
+x = dat[,q1[2]]
+h = (max(x)-min(x))/br[2]
+round(seq(min(x), max(x), h),1)
+
+
+# elegir huecos que alumnos deben rellenar
+placeholder = sort(sample(1:prod(br), 4))
+
+
+q1a = varsit[q1[1]]
+q1b = varsit[q1[2]]
+
+names(dimnames(freqA)) = vars[q1]
+freqA
+# elegir tipo de frecuencia
+chooseFreq = c('frecuencias relativas conjuntas', 
+           paste0('frecuencias relativas de la variable ', varsit[q1[1]] , ' condicionada a ', varsit[q1[2]]),
+           paste0('frecuencias relativas de la variable ', varsit[q1[2]] , ' condicionada a ', varsit[q1[1]])
+           )
+s = sample(1:3, 1)
+q1Freq = chooseFreq[s]
+
+questions[[3]] = paste0("Agrupa la variable ", q1a, " en ",br[1]," intervalos de igual amplitud y la variable ",q1b," en ",br[2]," intervalos también de igual amplitud, todos cerrados por la derecha (primer intervalo también cerrado por la izquierda). Con las variables agrupadas, construye la tabla de ",q1Freq," y completa la siguiente tabla, expresando el resultado en porcentaje")
+
+# paste0("Construye la tabla de ",q3Freq," y completa la siguiente tabla, expresando el resultado en porcentaje.")
+
+
+freqR = switch (s,
+    round(prop.table(freqA)*100,2),
+    round(prop.table(freqA, margin = 2)*100,2),
+    round(prop.table(freqA, margin = 1)*100,2)
+  )
+tb = freqR
+tb[placeholder] = paste0( '##ANSWER',6:9,'##')
+
+
+
+solutions[[3]] = round(freqR[placeholder],2)
+@
+
+
+<<echo=FALSE, results=hide>>=
+# FRECUENCIAS CONDICIONADAS -----
+
+  v1 = q1[2]
+  v2 = q1[1]
+  
+  x = dat[,v1]
+  p = runif(1, 0.3, 0.7)
+  br1 = round(unname(quantile(x, probs = p)),1)
+  # h = diff(range(x))/br[1]
+  # br1 = round(seq(min(x), max(x), h),1)[2]
+   
+  
+  y = dat[,v2]
+  p = runif(1, 0.3, 0.7)
+  br2 = round(unname(quantile(y, probs = p)),1)
+  # h = diff(range(y))/br[2]
+  # br2 = round(seq(min(y), max(y), h),1)[2]
+
+  # tipo1 = sample(1:2,1) # 1: menor (<), 2: mayor o igual (>=)
+  tipo2 = sample(1:2,1) # 1: menor o igual (<=), 2: mayor (>)
+  unit = c("", ""," m/s", " mg/m3", " mg/m3")
+  
+
+  questions[[4]] = paste0("De los días en los que el nivel de ",
+                    c("", "", "viento", "ozono", "monóxido de nitrógeno")[v2],  # Selecciona la variable condicionante
+                    ifelse(tipo2 == 1, " es de a lo sumo ", " es de más de "), br2, unit[v2],  # Condición primera variable
+                    ", ¿qué porcentaje presenta un nivel de ",
+                    c("", "", "viento", "ozono", "monóxido de nitrógeno")[v1],  # Selecciona la variable objetivo
+                    ifelse(tipo2 == 1, " de más de ", " de a lo sumo "),  # Condición segunda variable
+                    br1, unit[v1],"?"
+                  )
+  
+  z1 = cut(x, breaks = c(min(x), br1, max(x)), include.lowest = T, right = T)
+  z2 = cut(y, breaks = c(min(y), br2, max(y)), include.lowest = T, right = T)
+
+  m = table(z1,z2) # variable de estudio en las filas
+
+  m
+
+  freq = prop.table(m, margin = 2)*100
+
+  freq = freq[setdiff(1:2, tipo2), tipo2]
+
+  solutions[[4]] = unname(freq)
+@
+
+
+<<>>=
+  # Diagrama de cajas----
+  SK <- function(x) diff(diff(fivenum(x)[2:4]))/diff(fivenum(x)[c(2, 4)])
+  trob <- function(a, b)(median(a) - median(b))/sqrt(var(a)/length(a) + var(b)/length(b))
+
+  v = sample(3:5, 1)
+  
+  questions[[5]] = paste0("Representa el diagrama de cajas y bigotes de la variable ", varsit[v], " para cada valor de la variable ", varsit[1], ". ¿Cuáles de las siguientes afirmaciones son correctas?")
+  
+  i <- sample(1:2, 1)
+  j <- sample(1:3, 1)
+  
+  boxplot(Nitrogeno~Dia_semana, data = dat)
+  op5 = c("La mediana de ambas distribuciones es aproximadamente la misma.",
+          "Ninguna distribución contiene valores atípicos.",
+          paste0("La variabilidad del 50\\% central de la variable ",vars[v]," es claramente mayor entre semana que en fin de semana."),
+          # paste("La distribución de la variable ", vars[v], " de los días ", 
+          #       c("entre semana", "del fin de semana")[i], 
+          #       c(" es aproximadamente simétrica", " está sesgada a la derecha", " está sesgada a la izquierda")[j], ".", sep = ""),
+          # "El sesgo de ambas distribuciones es similar.",
+          "Ninguna de las afirmaciones anteriores es correcta.")
+  op5
+  x = dat[which(dat$Dia_semana=="Entre_semana"),v]
+  y = dat[which(dat$Dia_semana=="Fin_de_semana"),v]
+
+  sol8 = logical(4)
+  ## pregunta 1
+  sol8[1] = abs(trob(x, y))<0.5
+  
+  ## pregunta 2
+  Qx = quantile(x, probs = c(0.25, 0.75))
+  Qy = quantile(y, probs = c(0.25, 0.75))
+  sol8[2] = !((min(x)<Qx[1]-1.5*IQR(x) | max(x)>Qx[2]+1.5*IQR(x)) | (min(y)<Qy[1]-1.5*IQR(y) | max(y)>Qy[2]+1.5*IQR(y)))
+  
+  # pregunta 3
+  sol8[3] = IQR(x)/IQR(y) > 1.5
+ 
+   # # pregunta 4
+   # SK_i <- SK(list(x, y)[[i]])
+   # sol8[4] = switch(j, abs(SK_i) < 0.2,
+   #                       SK_i >= 0.2,
+   #                       SK_i <= -0.2)
+   # # pregunta 5
+   # SK_x <- ifelse(abs(SK(x)) < 0.2, "symmetric", ifelse(SK(x) >= 0.2, "right-skewed", "left-skewed"))
+   # SK_y <- ifelse(abs(SK(y)) < 0.2, "symmetric", ifelse(SK(y) >= 0.2, "right-skewed", "left-skewed"))
+   # 
+   # sol8[5] = SK_x == SK_y
+  
+   sol8[4] = all(sol8 == F)
+   solutions[[5]] = paste0(as.numeric(sol8), collapse = '')
+   options[[5]] = op5
+   cloze_type[[5]] = 'mchoice'
+@
+
+
+
+<<>>=
+# IMPLEMENTAR FUNCIONES I-----
+
+  k = sample(3:5, 1) 
+  v3 = dat[,k]
+  
+  q4 = varsit[k]
+  mr = function(x,r){
+    sum((x-mean(x))^r)/(length(x))
+  }
+  
+  
+  questions[[6]] <- paste0("Implementa una función para el cálculo de la varianza, utilizando la expresión vista en clase de teoría. Utiliza dicha función para calcular la varianza y la desviación típica de la variable ",q4,".")
+  
+  
+  sol = c(mr(v3,2),sqrt(mr(v3,2)))
+  
+  display_sol8 = matrix(sol, ncol = 1)
+  rownames(display_sol8) = paste0(c('Varianza', 'Desviación típica'),':')
+  display_sol8[,1] = paste0('~##ANSWER',12:13,'##~')
+  
+  solutions[[6]] = sol
+  
+  
+  
+  # IMPLEMENTAR FUNCIONES II-----
+  #   k = sample(setdiff(3:5,k), 1) # elegir una variable aleatoriamente distinta a la de la media
+  #   v3 = dat[,k]
+  # 
+  #   q4 = varsit[k]
+  # 
+  # 
+  #   questions[[7]] <- paste0("Implementa una función para el cálculo del momento de orden r con respecto a la media, utilizando la expresión vista en clase de teoría. Utiliza dicha función para calcular el coeficiente de asimetría y la curtosis de la variable ",q4,".")
+  # 
+  # 
+  # 
+  # sol = c(mr(v3,3)/sqrt(mr(v3,2))^3,
+  #         mr(v3,4)/sqrt(mr(v3,2))^4-3)
+  # 
+  # display_sol9 = matrix(sol, ncol = 1)
+  # rownames(display_sol9) = paste0(c('Simetría', 'Curtosis'),':')
+  # display_sol9[,1] = paste0('~##ANSWER',14:15,'##~')
+  # 
+  # solutions[[7]] = sol
+
+  
+@
+
+
+
+<<echo=FALSE, results=hide>>=
+# METAINFORMACION ----
+
+
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+@
+
+
+
+
+\begin{question}
+Para estudiar la calidad del aire de las ciudades se toman muestras en una serie de estaciones de medición de contaminantes atmosféricos. Cuando algún contaminante supera un nivel umbral determinado, se registra el valor de las siguientes variables:
+
+
+\begin{itemize}
+\item \textbf{Dia_semana}, representa el día de la semana en el que se toma la muestra, cuyos valores son: "Entre_semana" y "Fin_de_semana"
+\item \textbf{Punto_muestreo}, contiene el nombre de la estación de muestreo donde se toma la muestra, cuyos valores son: "PNS" (Parque Nicolás Salmerón), "RAx" (Río Andarax), "AvM" (Avenida del Mediterráneo) y "HTr" (Hospital Torrecárdenas).
+\item \textbf{Viento}, representa la velocidad del viento, en metros por segundo.
+\item \textbf{Ozono}, representa la concentración de ozono troposférico, en miligramos por metro cúbico de aire.
+\item \textbf{Nitrogeno}, representa la concentración de monóxido de nitrógeno, en miligramos por metro cúbico de aire.
+\end{itemize}
+
+El archivo \textbf{\url{contaminacion_aire.xls}} contiene la información de las muestras tomadas en el último mes en la ciudad de Almería. Importa estos datos en R usando la función \texttt{read.table()}, indicando el argumento \texttt{header = TRUE}.
+
+Contesta a las siguientes preguntas usando \textbf{al menos 2 decimales} para las preguntas de respuesta numérica. Expresa el resultado en porcentaje SOLO si se pide explícitamente.
+
+
+\begin{enumerate}
+\item \Sexpr{questions[[1]]}:
+<<echo=FALSE, results = tex>>= 
+
+m = as.matrix(t(tb1))
+colnames(m) = paste('~~~',colnames(m))
+print(xtable(m,align = rep('c', length(tb1)+1)), sanitize.text.function = function(x){x},include.rownames = F)
+@
+
+\item \Sexpr{questions[[2]]} ~##ANSWER5##~
+
+\item \Sexpr{questions[[3]]} 
+<<echo=FALSE, results = tex>>= 
+
+rownames(tb) = paste('~~~',rownames(tb))
+colnames(tb) = paste('~~~',colnames(tb), '~~~~')
+tbb = tb
+
+
+
+dimnames(tbb) = NULL
+# Para las columnas
+  # Segun numero de intervalos
+  nc = length(colnames(tb))
+  cnams = matrix(NA, ncol = nc+2, nrow = 2) # Matriz de NA, 2 filas (las 2 primeras columnas son para la otra variable)
+  cnams[2,3:(nc+2)] = colnames(tb)
+  cnams[1,mean(3:(nc+2))] = names(dimnames(tb))[2]
+  
+  # colNams = matrix(c( NA, NA, NA, names(dimnames(tb))[2], NA,NA, NA,  paste('~~~',colnames(tb), '~~~~')), nrow = 2, byrow = T)
+# Para las filas
+  #Segun numero de intervalos
+  nr = length(rownames(tb))
+  rnams = matrix(NA, ncol = 2, nrow = nr)
+  rnams[,2] = rownames(tb)
+  rnams[floor(mean(1:nr)),1] = names(dimnames(tb))[1]
+  # rowNams = matrix(c(NA, names(dimnames(tb))[1], NA, rownames(tb)), ncol = 2)
+
+  tbb = rbind(cnams, cbind(rnams, tbb))
+  # tbb = rbind(colNams, cbind(rowNams, tbb))
+
+
+print(xtable(tbb,align =  c(rep('l', 3),rep('c', nc))), sanitize.text.function = function(x){x},include.rownames = F, include.colnames = F)
+@
+\item \Sexpr{questions[[4]]} ~##ANSWER10##~
+\item \Sexpr{questions[[5]]} ~##ANSWER11##~
+
+\item \Sexpr{questions[[6]]}
+
+<<echo=FALSE, results = tex>>= 
+
+print(xtable(display_sol8,align = c('l','l')), sanitize.text.function = function(x){x},include.rownames = T, include.colnames = F)
+@
+
+
+\end{enumerate}
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+
+\end{question}
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{Tema1 - IND}
+%% \exsection{EC2 - Descriptiva}
+%% \exextra[numwidth,logical]{TRUE}

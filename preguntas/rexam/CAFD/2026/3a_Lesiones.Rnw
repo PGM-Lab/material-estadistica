@@ -1,0 +1,119 @@
+% Descripción: Ejercicio de repaso - Epidemiología de Lesiones Deportivas
+
+<<echo=FALSE, results=hide>>=
+library(dplyr)
+library(haven)
+library(MASS)
+library(stats)
+
+####### FUNCIONES
+
+## DATOS
+mysample = function(x, size, replace = TRUE, prob = NULL){
+  correct = F
+  while(correct == F){
+    y = sample(x, size, replace = replace, prob = prob)
+    tb = table(y)
+    if(length(unique(y)) == length(x)){
+      correct = T
+    }
+  }
+  y
+}
+
+# Crear data frame de lesiones
+create_table <- function(n_size) {
+  # Variable 1: Tipo de Lesión (Nominal)
+  lesion = factor(mysample(1:4, n_size, replace = T, prob = c(0.2, 0.3, 0.25, 0.25)), 
+                  labels = c('Esguince', 'Rotura Fibrilar', 'Tendinopatía', 'Sobrecarga'))
+  
+  # Variable 2: Región Anatómica (Nominal)
+  region = factor(mysample(1:4, n_size, replace = T, prob = c(0.3, 0.3, 0.2, 0.2)), 
+                  labels = c('Tobillo', 'Rodilla', 'Muslo', 'Hombro'))
+  
+  df = data.frame(lesion, region)
+  colnames(df) = c('Lesion', 'Region')
+  df
+}
+
+##### CREAR MATRIZ DE DATOS
+n = sample(60:80, 1)
+m <- create_table(n)
+
+# Exportar datos
+haven::write_sav(m, "lesiones_car.sav")
+
+###### RESULTADOS (Ajustado a 20 respuestas principales)
+solutions <- rep(list(""), 20) 
+
+### 1. Obtener la tabla de doble entrada (4x4)
+ni = unname(table(m))
+
+# Llenado de la tabla (Filas 1 a 4)
+solutions[1:4]   = ni[1,1:4] # Esguince
+solutions[5:8]   = ni[2,1:4] # Rotura
+solutions[9:12]  = ni[3,1:4] # Tendinopatía
+solutions[13:16] = ni[4,1:4] # Sobrecarga
+
+# 2. ¿Tiene sentido calcular frecuencias acumuladas? (No, son nominales)
+# Opción 1: Sí, Opción 2: No -> Marcamos "01"
+solutions[[17]] = "01" 
+
+# 3. Tendinopatías (Fila 3) en Rodilla(2), Muslo(3) y Hombro(4)
+solutions[[18]] = ni[3,2] + ni[3,3] + ni[3,4]
+
+# 4. Moda Tipo de Lesión
+lesiones_tab = table(m$Lesion)
+labels_lesion = c('Esguince', 'Rotura Fibrilar', 'Tendinopatía', 'Sobrecarga')
+s1 = which.max(lesiones_tab)
+sol1 = rep(0, length(labels_lesion))
+sol1[s1] = 1
+solutions[[19]] = paste0(sol1, collapse = '')
+
+# 5. Moda Región Anatómica (Gráfico)
+region_tab = table(m$Region)
+labels_region = c('Tobillo', 'Rodilla', 'Muslo', 'Hombro')
+s2 = which.max(region_tab)
+sol2 = rep(0, length(labels_region))
+sol2[s2] = 1
+solutions[[20]] = paste0(sol2, collapse = '')
+
+sol = paste(solutions, collapse = '|')
+@
+
+\begin{question}
+En el servicio de fisioterapia del CAR se han registrado las lesiones de la temporada. Los datos están en \url{lesiones_car.sav}. Responda:
+
+\begin{itemize}
+\item Complete la tabla de frecuencias absolutas:
+
+ \begin{tabular}{|c|cccc|}
+  \hline
+  Tipo Lesión / Región & Tobillo & Rodilla & Muslo & Hombro \\ 
+  \hline
+  Esguince        & ~##ANSWER1##~ & ~##ANSWER2##~ & ~##ANSWER3##~ & ~##ANSWER4##~ \\
+  Rotura Fibrilar & ~##ANSWER5##~ & ~##ANSWER6##~ & ~##ANSWER7##~ & ~##ANSWER8##~ \\
+  Tendinopatía    & ~##ANSWER9##~ & ~##ANSWER10##~ & ~##ANSWER11##~ & ~##ANSWER12##~ \\
+  Sobrecarga      & ~##ANSWER13##~ & ~##ANSWER14##~ & ~##ANSWER15##~ & ~##ANSWER16##~ \\
+  \hline
+ \end{tabular}
+
+
+
+\item ¿Tendría sentido calcular frecuencias acumuladas?: ~##ANSWER17##~
+\item ¿Cuántas lesiones por Tendinopatía se han producido en total en Rodilla, Muslo y Hombro?: ~##ANSWER18##~
+\item ¿Cuál es el tipo de lesión más frecuente?: ~##ANSWER19##~
+\item ¿Qué región anatómica es la más afectada?: ~##ANSWER20##~
+
+<<echo=FALSE, results=tex>>=
+  answerlist(c(rep("",16), c('Sí', 'No'), "", labels_lesion, labels_region))
+@
+
+\end{itemize}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \exclozetype{num|num|num|num|num|num|num|num|num|num|num|num|num|num|num|num|schoice|num|schoice|schoice}
+%% \exname{EpidemiologiaLesiones}

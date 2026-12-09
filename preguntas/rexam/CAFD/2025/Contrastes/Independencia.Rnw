@@ -1,0 +1,349 @@
+% Descripción de la actividad: Contraste independencia y/ normalidad
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 6)
+
+@
+
+<<>>=
+create_table <- function() {
+  library(MASS)
+
+  # X1: Titulación (nominal): Titulación que estudia, cuyos valores son: "CAFD" y "Ingenieria"
+  # X2: Uso de IA (nominal): Indica si los estudiantes utilizaron IA para resolver los ejercicios, cuyos valores son: "Si" y "No".
+  # X3: Nota evaluación continua (cuantitativa): Calificación obtenida durante las pruebas de evaluación continua, que puede tomar valores entre 0 y 10.
+  # X4: Nota examen ordinario (cuantitaitva): Calificación obtenida en el examen final de la convocatoria ordinaria, que puede tomar valores entre 0 y 10.
+
+
+
+# Número de estudiantes
+n <- sample(150:250, 1)
+
+# X1: Titulación
+X1 <- sample(c("CAFD", "Ingenieria"), size = n, replace = TRUE)
+
+# X2: Uso de IA
+X2 <- sample(c("Si", "No"), size = n, replace = TRUE, prob = c(0.4, 0.6))
+
+# Generar X3 y X4 para cada valor de uso_ia
+nno = table(X2)[1]
+nsi = table(X2)[2]
+X2 = sort(X2) # primero no, luego si
+
+# Definir la media y la matriz de covarianzas (para UsoIA = no)
+mu <- c(round(runif(1, 5,7),2), round(runif(1, 4,6),2))  # media para X3 y X4
+sxy = runif(1, 1.7, 3)
+sx = sample(seq(3.5, 4.5, 0.1),1)
+sy = sample(seq(3.5, 4.5, 0.1),1)
+
+Sigma <- matrix(c(sx, sxy, sxy, sy), nrow = 2)  # varianzas y covarianza positiva
+
+notas_a <- mvrnorm(n = nno, mu = mu, Sigma = Sigma)
+
+# Definir la media y la matriz de covarianzas (para UsoIA = si)
+mu <- c(round(runif(1, 5,7),2), round(runif(1, 3,5),2))  # media para X3 y X4
+Sigma <- matrix(c(4, sxy, sxy, 4), nrow = 2)  # varianzas y covarianza positiva
+
+notas_b <- mvrnorm(n = nsi, mu = mu, Sigma = Sigma)
+
+notas = rbind(notas_a, notas_b)
+
+# Limitar a rango [0,10]
+X3 <- pmin(pmax(notas[,1], 0), 10)
+X4 <- pmin(pmax(notas[,2], 0), 10)
+
+
+# Crear data frame
+datos <- data.frame(
+  Titulacion = X1,
+  Uso_IA = X2,
+  Nota_EC = round(X3, 1),
+  Nota_Examen = round(X4, 1)
+)
+
+# Desordenar
+s = sample(1:nrow(datos))
+datos = datos[s,]
+rownames(datos)=NULL
+
+return(datos)
+}
+@
+
+<<echo = F>>=
+library(ggplot2)
+library(tidyr)
+
+datos = create_table()
+
+n = nrow(datos)
+
+summary(datos)
+
+datos2 = gather(datos, key, value, 3:4)
+ggplot(datos2, aes(y = value, x = Uso_IA))+
+  geom_boxplot()+
+  facet_grid(Titulacion~key)
+
+
+@
+
+
+<<echo=FALSE, results=hide>>=
+# Guardar datos
+# write.table(datos, "notas.xls")
+haven::write_sav(datos,path = "notas.sav")
+@
+
+
+<<echo=FALSE, results=hide, message=FALSE, warning=FALSE>>=
+# Cargar paquetes
+# library(TeachingDemos)
+
+# Nivel de confianza
+conf.level = sample(c(0.9, 0.95, 0.99),1)
+alfa = 1-conf.level
+@
+
+
+<<echo=FALSE, results=hide>>=
+  # Contraste independencia nominales ----------------------------------
+  enunciado1 = paste0("Realiza un contraste que permita concluir si las variables Titulación y Uso_IA son o no independientes usando un nivel de confianza de ", conf.level*100, " \\%")
+  test = chisq.test(datos$Titulacion,datos$Uso_IA,correct = F)
+  test$expected
+  test$p.value
+  test$observed
+  test$statistic
+  ## Valor del estadístico-----------------------------------
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Cuál es el valor del estadístico?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+  
+  psol = unname(test$statistic)
+  solutions = append(solutions, psol)
+  
+  
+  ## Valor del p-valor-----------------------------------
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("¿Cuál es el valor del p-valor del contraste?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+  
+  psol = unname(test$p.value)
+  solutions = append(solutions, psol)
+  
+  ## Conclusion----
+  
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Qué decisión deberíamos tomar?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+
+
+  conclusion = c('Aceptar la independencia de las variables Titulación y Uso_IA, puesto que $p-valor\\geq \\alpha$',
+                 'Aceptar la dependencia de las variables Titulación y Uso_IA, puesto que $p-valor < \\alpha$',
+                 'Aceptar la independencia de las variables Titulación y Uso_IA, puesto que $p-valor < \\alpha$',
+                 'Aceptar la dependencia de las variables Titulación y Uso_IA, puesto que $p-valor\\geq \\alpha$')
+
+  s = sample(1:4)
+
+  psol =  ifelse(test$p.value<alfa, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+  solutions = append(solutions, psol)
+  
+  options[[length(solutions)]] = conclusion[s]
+  
+  cloze_type[[length(solutions)]] = 'schoice'
+
+@
+
+<<echo=FALSE, results=hide, message=FALSE, warning=FALSE>>=
+# Cargar paquetes
+# library(TeachingDemos)
+
+# Nivel de confianza
+conf.level = sample(c(0.9, 0.95, 0.99),1)
+alfa = 1-conf.level
+@
+
+<<echo=FALSE, results=hide>>=
+  # Contraste independencia nominal vs continua ----------------------------------
+  vnominal <- sample(c("Titulacion","Uso_IA"),1)
+  vContinua<- sample(c("Nota_EC", "Nota_Examen"),1)
+  notaMin <- sample(seq(4.5,6.8,0.15),1)
+  enunciado2 = paste0("Realiza un contraste que permita concluir si las variable ",vnominal, " es independiente de obtener una nota superior a ", notaMin, " en la variable ", vContinua, ".")
+  datosAux <- datos[,vContinua]<=notaMin
+  test = chisq.test(datos[,vnominal],datosAux,correct = F)
+  test$expected
+  test$p.value
+  test$observed
+  test$statistic
+  ## Valor del estadístico-----------------------------------
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Cuál es el valor del estadístico?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+  
+  psol = unname(test$statistic)
+  solutions = append(solutions, psol)
+  
+  
+  ## Valor del p-valor-----------------------------------
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("¿Cuál es el valor del p-valor del contraste?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+  
+  psol = unname(test$p.value)
+  solutions = append(solutions, psol)
+  
+  ## Conclusion----
+  
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Qué decisión deberíamos tomar? Emplea un nivel de significación del ", alfa*100, " \\%")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+
+conclusion = c(paste0(c("Aceptar la hipótesis de independencia de las variable ",
+                      "Rechazar la hipótesis de independencia de las variable "), 
+                     vnominal, " y que la variable ", vContinua, " tome un valor superior a ", notaMin,
+                    c(" puesto que $p-valor\\geq \\alpha$."," puesto que $p-valor < \\alpha$.")
+                    ),
+               paste0(c("Aceptar la hipótesis de independencia de las variable ",
+                      "Rechazar la hipótesis de independencia de las variable "), 
+                     vnominal, " y que la variable ", vContinua, " tome un valor superior a ", notaMin,
+                    c(" puesto que $p-valor < \\alpha$."," puesto que $p-valor\\geq \\alpha$.")
+                    )
+               )
+
+  s = sample(1:4)
+
+  psol =  ifelse(test$p.value<alfa, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+  solutions = append(solutions, psol)
+  
+  options[[length(solutions)]] = conclusion[s]
+  
+  cloze_type[[length(solutions)]] = 'schoice'
+
+@
+
+<<echo=FALSE, results=hide>>=
+
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+@
+
+
+
+\begin{question}
+El profesorado de la asignatura de Estadística ha recogido la siguiente información sobre \Sexpr{nrow(datos)} estudiantes de la UAL:
+
+\begin{itemize}
+\item Titulación (\textbf{Titulacion}): rama de estudios que cursa el estudiante (``CAFD'' o ``Ingenieria'').
+\item Uso de IA (\textbf{Uso_IA}): indica si el estudiante utilizó herramientas de IA para resolver los ejercicios de evaluación continua (``Si'', ``No'').
+\item Nota de evaluación continua (\textbf{Nota_EC}): calificación obtenida en las pruebas de evaluación continua (valor entre 0 y 10).
+\item Nota del examen ordinario (\textbf{Nota_examen}): calificación obtenida en el examen final de la convocatoria ordinaria (valor entre 0 y 10).
+\end{itemize}
+
+Los datos están disponibles en el archivo \url{notas.sav}.
+
+
+<<echo = FALSE, results=tex>>=
+writeLines(c(
+paste(enunciado1)
+))
+@
+\begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions[1:3]))
+))
+@
+\end{itemize}
+
+<<echo = FALSE, results=tex>>=
+writeLines(c(
+paste(enunciado2)
+))
+@
+
+\begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions[4:6]))
+))
+@
+\end{itemize}
+
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.001}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{EC6}
+%% \exsection{independencia}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

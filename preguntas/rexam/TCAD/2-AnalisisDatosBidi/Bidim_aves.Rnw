@@ -1,0 +1,728 @@
+% Descripción: Ejercicio para estadistica descriptiva bidimensional Base de datos ficticia sobre riqueza de especies. He usado la idea del paper de Riqueza de especies: espacio dividido en cuadrículas, para cada una se obtiene una serie de variables y queremos ver la relación entre las variables descriptoras y la riqueza de especies, en este caso de anfibios. 
+
+
+<<echo=FALSE, results=hide>>=
+library(dplyr)
+library(MASS)
+library(xtable)
+
+####### FUNCIONES
+
+## DATOS
+
+
+# create data frame --------------- CUANDO SE CAMBIE LA ESPECIE, CAMBIAR COEF.
+create_table <- function() {
+  library(MASS)
+
+  ## Variables Independientes:
+  # Temperatura: Temp
+  # Precipitación: Prec
+  # Evapotranspiración Potencial: ETP
+  # ïndice de Shanon: SHI
+  # Heterogeneidad del paisaje: HET
+  # Distancia a un núcleo de población en km: DNU
+  # Pendiente: Slope
+  
+  ## Variable dependiente:
+  # Riqueza de Especies: Anfibios en este caso (contada como el número de especies)
+    
+  n = sample(150:300,1)
+  
+  # Coef. correlación los he dividido entre: mucha relación, media relación y poca relación (+ o -). 
+  r1 = runif(1,-0.8, -0.6)
+  r2 = runif(1,-1,- 0.8)
+  r3 = runif(1, 0.6, 0.8)
+  r4 = runif(1, 0.8, 0.9)
+  r5 = runif(1, 0.3, 0.7)
+  r6 = runif(1, 0, 0.4)
+  r7 = runif(1, -0.4, 0)
+  
+  
+  # r1 = -0.7
+  # r2 = - 0.9
+  # r3 = 0.7
+  # r4 = 0.9
+  # r5 = 0.5
+  # r6 = 0.3
+  # r7 = -0.3
+  
+  # Anfibios: Si quiero cambiar la especie, cambiar los coef.
+  R = matrix(c(1, r6, r3, r7, r3, r6, r7, r5, 
+               r6, 1, r6, r6, r6, r6, r6, r4, 
+               r3, r6, 1, r1, r3, r6, r2, r1,
+               r7, r6, r1, 1, r3, r5, r5, r5,
+               r3, r6, r3, r3, 1, r4, r7, r7,
+               r6, r6, r6, r5, r4, 1, r5, r2,
+               r7, r6, r2, r5, r7, r5, 1, r3,
+               r5, r4, r1, r5, r7, r2, r3, 1
+               ), nrow = 8)
+  R
+  
+  R2 = Matrix::nearPD(R)$mat
+  det(R)
+  df = as.data.frame(mvrnorm(n=n, mu=c(0,0,0,0,0,0,0,0), Sigma=R2, empirical=TRUE))
+  
+  
+  # Añado los nombres de las variables:
+  nombres = c("Temp", "Precipitacion", "ETP", "ShI", "HET", "DNU", "Slope", "Anf")
+  colnames(df) = nombres
+  
+  cor(df)
+
+  # Ahora doy rango a las variables:
+  
+    scaleInterval = function(x, a, b){
+    ((x-min(x))/(max(x)-min(x))*(b-a))+a
+    }
+    
+    Tempmin = sample(8:11, 1)
+    Tempmax = sample(35:40, 1)
+      
+    Precipmin = sample(50:150, 1)
+    Precipmax = sample(390:100, 1)
+    
+    ETPmin =  sample(200:250, 1)
+    ETPmax = sample(700:990, 1)
+    
+    ShImin = round(runif(1,0,0.2),2)
+    ShImax = round(runif(1, 0.6, 1),2)       
+    
+    HETmin = round(runif(1, 0, 0.5),1)
+    HETmax = round(runif(1, 0.6, 1),1)
+    
+    DNUmin = round(runif(1, 0, 5),1)
+    DNUmax = round(runif(1, 15, 30),1)
+    
+    Slopemin = round(runif(1, 0, 2),1)
+    Slopemax = round(runif(1, 25, 40),1)
+    
+    Anfmin =sample(20:45, 1)
+    Anfmax = sample(70:115, 1)    
+
+  Temp = round(scaleInterval(df$Temp, Tempmin, Tempmax),1)
+  Precipitacion = round(scaleInterval(df$Precipitacion, Precipmin, Precipmax),1)
+  ETP = round(scaleInterval(df$ETP, ETPmin, ETPmax),1)
+  ShI = round(scaleInterval(df$ShI, ShImin, ShImax),2)
+  HET = scaleInterval(df$HET, HETmin, HETmax)
+  DNU = round(scaleInterval(df$DNU, DNUmin, DNUmax),1)
+  Slope = round(scaleInterval(df$Slope, Slopemin, Slopemax),1)
+  Anf = round(scaleInterval(df$Anf, Anfmin, Anfmax))
+  
+  
+  
+  # Genero la base de datos:
+  dat = data.frame(TM = Temp, PPT = Precipitacion, ETP, SEI = ShI, DNU, SLP = Slope, AVE = Anf)
+  
+   return(dat)
+}
+@
+
+
+
+<<echo=FALSE, results=hide>>=
+##### DATOS ----
+
+dat <- create_table()
+
+summary(dat)
+
+# Formato CSV:
+
+write.table(dat, "riquezaAves.xls")
+
+# Diccionario -----
+dic = data.frame(variable = c("temperatura", "precipitacion", "evapotranspiración", "índice de equidad de Shannon", "distancia a un núcleo urbano", "pendiente"),
+                 articulo = c('la', 'la', 'la', 'el', 'la', 'la'),
+                 determinante = c('de la', 'de la', 'de la', 'del', 'de la', 'de la'),
+                 Abrev = c("TM", "PPT", "ETP", "SEI", "DNU", "SLP"),
+                 unidades = c("ºC", "mm", "mm", "", "km", "grados")
+                 )
+@
+
+
+<<echo=FALSE, results=hide>>=
+###### RESULTADOS ----
+questions <- list()
+solutions <- list()
+options <- vector('list', length = 15)
+cloze_type <- vector('list', length = 15)
+@
+
+
+<<echo=FALSE, results=hide>>=
+###### PREGUNTAS 
+
+# Tabla de frecuencias ------
+
+# 2 variables al azar, hacer la tabla de frecuencias absolutas
+ka = sample(1:6,1)
+kb = sample(setdiff(1:6,ka),1)
+
+q3a = paste(dic[ka,][c(2,1)], collapse = ' ')
+q3b = paste(dic[kb,][c(2,1)], collapse = ' ')
+
+
+
+br = sample(c(3:5), 2) # nº de intervalos
+
+V1 = cut(dat[,ka], breaks = br[1], include.lowest = T, right = T)
+V2 = cut(dat[,kb], breaks = br[2], include.lowest = T, right = T)
+
+#frecuencias absolutas
+freqA = table(V1, V2)
+names(dimnames(freqA)) = dic[c(ka, kb),4]
+
+# elegir huecos que alumnos deben rellenar
+n = 6 # rellena 6 huecos
+placeholder = sort(sample(1:prod(br), n))
+
+
+# elegir tipo de frecuencia
+chooseFreq = c('frecuencias relativas conjuntas', 
+           paste0('frecuencias relativas de la variable ', dic[ka,][4], ' condicionada a ', dic[kb,][4]),
+           paste0('frecuencias relativas de la variable ', dic[kb,][4], ' condicionada a ', dic[ka,][4]))
+s = sample(1:3, 1)
+q3Freq = chooseFreq[s]
+
+freqR = switch (s,
+    round(prop.table(freqA)*100,2),
+    round(prop.table(freqA, margin = 2)*100,2),
+    round(prop.table(freqA, margin = 1)*100,2)
+  )
+
+
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1):(ans_i+n)
+
+tb = freqR
+# tb[placeholder] = paste0( '##ANSWER',1:6,'##')
+tb[placeholder] = paste0( '##ANSWER',i,'##')
+
+# questions[[1]] 
+pquest = paste0("Agrupa ",q3a," (",dic[ka,][4],") en ",br[1]," intervalos y ",q3b," (", dic[kb,][4],") en ",br[2]," intervalos, utilizando en ambos casos intervalos de igual amplitud y cerrados por la derecha (primer intervalo también cerrado por la izquierda). Usando las variables agrupadas, construye la tabla de ",q3Freq," y completa la siguiente tabla, expresando el resultado en porcentaje.")
+questions = append(questions, pquest)
+
+# solutions[[1:6]] = freqR[placeholder]
+psol = list(freqR[placeholder])
+solutions = append(solutions, psol)
+
+@
+
+
+<<echo=FALSE, results=hide>>=
+## Interpretación tabla ----
+ # Obtener puntos de corte de cada variable
+  intA = levels(cut(dat[,ka], br[1])) # Intervalos
+  pcA = as.numeric(unique(unlist(strsplit(gsub('\\(||]','',intA),',')))) # Puntos de corte
+  
+  intB = levels(cut(dat[,kb], br[2]))
+  pcB = as.numeric(unique(unlist(strsplit(gsub('\\(||]','',intB),','))))
+  
+  if(br[1] <= 3){
+    spcA = 2
+  }else{
+    spcA = sample(2:(br[1]-1),1)
+  }
+  
+  if(br[2]<=3){
+    spcB = 2
+  }else{
+    spcB = sample(2:(br[2]-1),1)
+  }
+  
+
+# Interpretación 1
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+
+  # q4Freq
+  pquest = c(
+    # s = 1: frecuencias conjuntas
+    paste0('¿Qué porcentaje de cuadrículas tiene un valor de ',dic[ka,][4], ' en el intervalo (', pcA[spcA], ', ', pcA[spcA+1],'] y un valor de ',dic[kb,][4], ' en el intervalo (', pcB[spcB], ', ', pcB[spcB+1],']?' ),
+    # s = 2: frecuencias condicionadas A (filas) respecto de B (columnas)
+        paste0('¿Qué porcentaje de las cuadrículas que tienen un valor de ',dic[kb,][4], ' en el intervalo (', pcB[spcB], ', ', pcB[spcB+1],'], tiene un valor de ',dic[ka,][4], ' en el intervalo (', pcA[spcA], ', ', pcA[spcA+1],']?' ),
+    # s = 3: frecuencias condicionadas B (columnas) respecto de A (filas)
+      paste0('¿Qué porcentaje de las cuadrículas que tienen un valor de ',dic[ka,][4], ' en el intervalo (', pcA[spcA], ', ', pcA[spcA+1],'], tiene un valor de ',dic[kb,][4], ' en el intervalo (', pcB[spcB], ', ', pcB[spcB+1],']?' )
+  )
+
+
+  questions = append(questions, paste0(pquest[s], "~##ANSWER",i, "##"))
+  # q4Sol
+  psol = c(
+    prop.table(freqA)[spcA, spcB]*100,
+    prop.table(freqA, margin = 2)[spcA, spcB]*100,
+    prop.table(freqA, margin = 1)[spcA, spcB]*100
+  )
+
+  solutions = append(solutions, psol[s])
+  
+  # question4 = q4Freq[s]
+  # solutions[[10]] = q4Sol[s]
+
+# Interpretación 2
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  s2 = sample(setdiff(1:3, s),1)
+
+  questions = append(questions, paste0(pquest[s2], "~##ANSWER",i, "##"))
+  solutions = append(solutions, psol[s2])
+  # question4b = q4Freq[s2]
+  # solutions[[11]] = q4Sol[s2]
+
+# Interpretación 3: Marginal
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0('¿Cuántas cuadrículas tienen un valor de ',dic[ka,][4], ' en el intervalo (', pcA[spcA], ', ', pcA[spcA+1],']?' )
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+
+  solutions = append(solutions, sum(freqA[spcA,]))
+
+# Interpretación 4: Marginal
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0('¿Cuántas cuadrículas tienen un valor de ',dic[kb,][4], ' en el intervalo (', pcB[spcB], ', ', pcB[spcB+1],']?' )
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+  solutions = append(solutions, sum(freqA[,spcB]))
+
+  # solutions[[13]] = sum(freqA[,spcB])
+@
+
+
+<<>>=
+##### Covarianza------
+  sxy = function(x,y){
+    # sum(x*y)/(length(x))-mean(x)*mean(y)
+    sum((x-mean(x))*(y-mean(y)))/(length(x))
+  }
+
+  Y = "riqueza de aves (AVE)"
+  # Elegir otra variable
+  sp = sample(c(1:3,5:6), 1)
+  X = paste0(dic$variable[sp], " (", dic$Abrev[sp], ")")
+
+
+  unix = dic$unidades[sp]
+  uniy = "número de aves"
+
+# Covarianza 1: cálculo
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest <- paste0("Implementa una función para el cálculo de la covarianza, utilizando la expresión vista en clase de teoría: $S_{xy} = \\frac{1}{N} \\sum_{i=1}^{N} (x_i - \\bar{x})(y_i - \\bar{y})
+$. Utiliza dicha función para calcular la covarianza de las variables ",X," y ", Y, ".")
+  
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  psol = sxy(dat[,sp], dat[,7])
+  solutions = append(solutions, psol)
+
+# Covarianza 2: interpretación  
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest <- paste0("En base al valor obtenido de la covarianza, ¿cuáles de las siguientes afirmaciones son correctas?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+  
+  
+  cloze_type[[length(questions)]] = 'mchoice'
+  
+  if(psol >1){
+    
+    opF = c("La covarianza obtenida indica que la relación entre las variables es inversa.",
+            "Una covarianza mayor que 1 indica que hay una relación perfecta entre las variables.",
+            "El valor obtenido de covarianza indica que existe un elevado grado de asociación lineal entre las variables."
+            )
+    
+    opV = c("Existe asociación lineal directa entre las variables.",
+            "No podemos decir si la asociación lineal entre las variables es fuerte, moderada o débil.",
+            "Cuando una variable aumenta, la otra tiende a aumentar también, y viceversa.",
+            paste0("La covarianza está medida en ", unix, " * ", uniy, "."))
+    
+  }else if(psol < -1){
+    
+        opF = c("La covarianza obtenida indica que la relación entre las variables es directa.",
+            "Una covarianza menor que -1 indica que hay una relación inversa perfecta entre las variables.",
+            "La covarianza está medida en unidades de X por unidades de Y al cuadrado.",
+            "El valor obtenido de covarianza indica que las variables son independientes."
+            )
+        
+        opV = c("Existe asociación lineal entre las variables, pero no podemos decir si esta es fuerte, moderada o débil.",
+                "Podemos afirmar que las variables no son independientes.",
+                "Cuando una variable aumenta, la otra tiende a disminuir, y viceversa.",
+                paste0("La covarianza está medida en ", unix, " * ", uniy, "."))
+        
+  }else{
+    
+    opF = c("La covarianza obtenida indica que la relación entre las variables es fuerte.",
+            "La covarianza es siempre un número entre -1 y 1.",
+            "El valor obtenido de covarianza indica que las variables son independientes."
+            )
+    
+    opV = c("Una covarianza pequeña en valor absoluto no implica necesariamente independencia entre las variables.",
+            paste0("La covarianza está medida en ", unix, " por ", uniy, "."),
+            "No podemos afirmar que las variables sean independientes."
+            )
+    
+  }
+  # Se elige entre 1 y 3 verdaderas y el resto, falsas (en total, se muestran 4 opciones)
+  sV = sample(1:3,1)
+  op = c(sample(opV, sV), sample(opF, 4-sV))
+  sol = rep(0, 4)
+  
+  sol[1:sV] = 1
+  s = sample(1:4)
+  op = op[s]
+  psol = paste(sol[s], collapse = '')
+  
+  solutions = append(solutions, psol)
+  
+  options[[length(questions)]] = op
+  # solutions[[2]] = paste(sol, collapse = '')
+@
+
+
+<<>>=
+# Correlacion ----
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("Calcula el coeficiente de correlación lineal de Pearson entre las dos variables anteriores. Implementa tu propia función utilizando la expresión vista en clase de teoría: $r_{xy} = \\frac{S_{xy}}{s_x s_y}$. Compara el resultado con el obtenido por la función cor().")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+  
+  psol <- cor(dat)[sp,7]
+  solutions = append(solutions, psol)
+  
+  
+  
+# Correlacion 2 
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("Estudia la correlación lineal entre la riqueza de aves (AVE) y el resto de variables. ¿Con qué variable tiene mayor grado de asociación lineal la riqueza de aves?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+  
+  corr = cor(dat)[-7,7]
+  
+  op = names(corr)
+  sol = rep(0, length(op))
+  sol[which.max(abs(corr))] = 1
+  psol = paste(sol, collapse = '')
+  
+  solutions = append(solutions, psol)
+  
+  options[[length(solutions)]] = op
+  cloze_type[[length(solutions)]] = "schoice"
+  
+
+# Correlacion 3
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("¿De qué tipo es la relación entre esas dos variables?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+  
+  ## Relacion directa o inversa
+  op = c('Directa', 'Inversa', 'Nula')
+  sol = rep(0, length(op)) 
+  
+  s = ifelse(corr[which.max(abs(corr))]>0, 1, 2)
+  sol[s] = 1
+  psol = paste(sol, collapse = '')
+  solutions = append(solutions, psol)
+
+  options[[length(solutions)]] = op
+  cloze_type[[length(solutions)]] = 'schoice'
+@
+
+
+<<>>=
+  # Regresion -----
+  # Usar como regresor la variable que salió en el cálculo de la covarianza
+  y = dat[,7]
+  x = dat[,sp]
+  
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1):(ans_i+2)
+  
+  pquest = paste0("Ajusta un modelo de regresión lineal para explicar la riqueza de aves (AVE) en función ",paste(dic[sp,c(3,1)], collapse = ' ')," (",dic[sp,4],"). Devuelve los coeficientes del modelo ajustado.")
+  
+  pquest = paste0(pquest, paste0(c("\na = ", "\nb = "),"~##ANSWER",i, "##", collapse = ''))
+  
+  questions = append(questions, pquest)
+  
+  modelo = lm(y~x)
+  psol = list(unname(modelo$coefficients))
+  
+  solutions = append(solutions, psol)
+  
+  
+  
+# Prediccion
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  x0 = round(runif(1, min(x), max(x)),2)
+  pquest = paste0("Estima el número de especies de ave (AVE) que tendrá una cuadrícula cuyo valor ",paste(dic[sp,c(3,1)], collapse = ' ')," (",dic[sp,4],") sea de ",x0,".")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  psol = sum(modelo$coefficients*c(1,x0))
+  solutions = append(solutions, psol)
+
+  
+# Bondad de ajuste/pendiente
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  s = sample(1:2, 1)
+  pquest = c(
+    paste0('¿Qué porcentaje de la variabilidad de riqueza de aves queda explicado por el modelo ajustado?'),
+    paste0('¿Cuánto se espera que varíe la riqueza de aves por cada unidad que aumente ', dic[sp,4], '?')
+  )[s]
+  
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+  
+  psol = c(
+    summary(modelo)$r.squared*100,
+    unname(modelo$coefficients[2])
+  )[s]
+
+  solutions = append(solutions, psol)
+  
+  
+@
+
+<<>>=
+# Cambio escala/origen---
+  q1 = sample(3:8, 1)
+  q2 = sample(5:15, 1)
+  k = 1 #sample(1:2, 1) #aumentar o disminuir
+
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1):(ans_i+2)
+  
+  pquest = paste0("Supón que se ha detectado un error en la medición de los datos, de manera que para cada observación la variable ", dic[sp,4]," se debe aumentar en un ", q1, "\\\\% y la variable AVE se debe ", c("aumentar", "disminuir")[k], " en ", q2, " unidades. Ajusta un nuevo modelo de regresión para explicar la variable AVE, utilizando los datos corregidos, y devuelve los coeficientes de dicho modelo.")
+  pquest = paste0(pquest, paste0(c("\na = ", "\nb = "),"~##ANSWER",i, "##", collapse = ''))
+  
+  questions = append(questions, pquest)
+  
+  x_ = x*(100+q1)/100
+  y_ = y+q2*c(1,-1)[k]
+  
+  mres2 = lm(y_~x_)
+  
+  psol = list(unname(mres2$coefficients))
+  
+  solutions = append(solutions, psol)
+  
+@
+
+
+<<echo=FALSE, results=hide>>=
+# Diagrama de dispersión para identificar una variable----
+
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("El siguiente gráfico muestra el diagrama de dispersión entre la variable AVE y otra variable del conjunto de datos original. Identifica la variable desconocida del gráfico.")
+  
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  questions = append(questions, pquest)
+  
+  
+  s = sample(1:6,1)
+  labvar= dic[,4][s]
+  varind = dat[,s]
+
+  labels = dic[,4]
+  op = labels
+  
+  sol = rep(0, length(op)) # generar vector de resultados
+  sol[s] = 1
+  psol = paste(sol, collapse = '')
+  solutions = append(solutions, psol)
+  
+  options[[length(solutions)]] = op
+  cloze_type[[length(solutions)]] = 'schoice'
+@
+
+
+<<echo=FALSE, results=hide>>=
+# METAINFORMACION ----
+
+
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+
+@
+
+
+
+\begin{question}
+
+Se ha realizado un estudio sobre la riqueza de especies de aves en la provincia de Almería. Para ello se ha dividido el territorio en cuadrículas de 5x5km y se han medido una serie de variables para cada una de ellas:
+
+
+\begin{itemize}
+\item \textbf{TM}: Temperatura media anual, en ºC.
+\item \textbf{PPT}: Precipitación acumulada en un año, en mm.
+\item \textbf{ETP}: Evapotranspiración potencial, en mm.
+\item \textbf{SEI}: Índice de Equidad de Shannon, que cuantifica la heterogeneidad de los usos del suelo. Este índice toma valores entre 0 y 1, siendo más heterogéneo cuánto más se acerque a 1 y más homogéneo cuanto más se acerque a 0.
+\item \textbf{DNU}: Distancia al un núcleo urbano más cercano, en km.
+\item \textbf{SLP}: Pendiente media del terreno de la cuadrícula, en grados.
+%%%% CAMBIAR SEGÚN LAS ESPECIES:
+\item \textbf{AVE}: Riqueza de aves, contabilizada como el número de especies diferentes que se localizan en cada cuadrícula. 
+\end{itemize}
+  
+
+Los datos se encuentran en el archivo \url{riquezaAves.xls}. A partir de estos datos, responde a las siguientes preguntas con, al menos, dos decimales en las preguntas de tipo numérico:
+
+
+
+\begin{enumerate}
+\item \Sexpr{questions[[1]]}
+
+<<echo=FALSE, results = tex>>= 
+
+rownames(tb) = paste('~~~',rownames(tb))
+colnames(tb) = paste('~~~',colnames(tb), '~~~~')
+tbb = tb
+
+dimnames(tbb) = NULL
+# Para las columnas
+  # Segun numero de intervalos
+  nc = length(colnames(tb))
+  cnams = matrix(NA, ncol = nc+2, nrow = 2) # Matriz de NA, 2 filas (las 2 primeras columnas son para la otra variable)
+  cnams[2,3:(nc+2)] = colnames(tb)
+  cnams[1,mean(3:(nc+2))] = names(dimnames(tb))[2]
+  
+  # colNams = matrix(c( NA, NA, NA, names(dimnames(tb))[2], NA,NA, NA,  paste('~~~',colnames(tb), '~~~~')), nrow = 2, byrow = T)
+# Para las filas
+  #Segun numero de intervalos
+  nr = length(rownames(tb))
+  rnams = matrix(NA, ncol = 2, nrow = nr)
+  rnams[,2] = rownames(tb)
+  rnams[floor(mean(1:nr)),1] = names(dimnames(tb))[1]
+  # rowNams = matrix(c(NA, names(dimnames(tb))[1], NA, rownames(tb)), ncol = 2)
+
+  tbb = rbind(cnams, cbind(rnams, tbb))
+  # tbb = rbind(colNams, cbind(rowNams, tbb))
+
+
+
+
+print(xtable(tbb,align =  c(rep('l', 3),rep('c', nc))), sanitize.text.function = function(x){x},include.rownames = F, include.colnames = F)
+@
+
+<<echo = FALSE, results=tex>>=
+n = length(questions)
+
+writeLines(c(
+"\\begin{itemize}",
+paste("\\item", unlist(questions[2:5])),
+"\\end{itemize}"
+))
+@
+
+<<echo = FALSE, results=tex>>=
+writeLines(paste0("\\item ", questions[[6]]))
+@
+
+  \begin{itemize}
+    \item \Sexpr{questions[[7]]}
+  \end{itemize}
+<<echo = FALSE, results=tex>>=
+writeLines(paste0("\\item ", questions[[8]]))
+@  
+
+  \begin{itemize}
+    \item \Sexpr{questions[[9]]}
+    \item \Sexpr{questions[[10]]}
+  \end{itemize}  
+  
+\item \Sexpr{questions[[11]]}
+  \begin{itemize}
+    \item \Sexpr{questions[[12]]}
+    \item \Sexpr{questions[[13]]}
+    \item \Sexpr{questions[[14]]}
+  \end{itemize}  
+  
+\item \Sexpr{questions[[15]]}
+\end{enumerate}
+
+
+<<fig=TRUE, height=4, width=5, echo=FALSE, eps=FALSE, results=hide>>=
+  par(mar = c(5, 4, 1, 2))
+  plot(varind, dat[,7], xlab = "Variable desconocida", ylab = "Aves")
+@
+
+<<echo=FALSE, results=tex>>=
+ answerlist(options)
+@
+
+\end{question}
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{Autoevaluacion2}
+%% \exsection{Descriptiva bidimensional}
+%% \exextra[numwidth,logical]{TRUE}

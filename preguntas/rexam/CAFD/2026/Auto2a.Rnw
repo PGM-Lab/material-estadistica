@@ -1,0 +1,38 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio 4: Distribución exponencial en baloncesto (tiempo entre faltas)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+set.seed(NULL)
+lambda4 <- round(runif(1, 0.05, 0.2), 3)  # faltas por minuto
+t4 <- sample(1:20, 1)
+tac4 <- sample(5:30, 1)
+
+P_exacta4 <- dexp(t4, rate=lambda4)
+P_menor_t4 <- pexp(tac4, rate=lambda4)
+esperanza4 <- 1/lambda4
+
+sol4_1 <- formatC(round(P_exacta4, 5), format='f', digits=5)
+sol4_2 <- formatC(round(P_menor_t4, 4), format='f', digits=4)
+sol4_3 <- formatC(round(esperanza4, 2), format='f', digits=2)
+sol4 <- paste(sol4_1, sol4_2, sol4_3, sep='|')
+@
+
+\begin{question}
+Durante un partido de baloncesto, el tiempo entre faltas del equipo sigue una distribución exponencial con tasa \Sexpr{lambda4} faltas por minuto. Calcula:
+
+\begin{enumerate}
+  \item El valor de la densidad en el minuto \Sexpr{t4}. ~##ANSWER1##~
+  \item La probabilidad de que ocurra una falta antes del minuto \Sexpr{tac4}. ~##ANSWER2##~
+  \item ¿Cuál es el tiempo medio esperado entre faltas? ~##ANSWER3##~
+\end{enumerate}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol4}}
+%% \extol{0.001}
+%% \exclozetype{num|num|num|}
+%% \exname{EE4}
+%% \exsection{probabilidad}

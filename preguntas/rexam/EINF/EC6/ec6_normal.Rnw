@@ -1,0 +1,198 @@
+% Descripción de la actividad: distribución exponencial, sencilla.
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 4)
+
+@
+
+<<echo=FALSE, results=hide>>=
+### Definir la distribución y los valores sobre los que se pregunta
+
+
+mu = sample(seq(80,150,5),1)
+sigma = sample(c(0.4, 0.5, 0.6, 0.7),1)
+sigma2 = sigma^2
+
+
+lb = floor(qnorm(0.02, mu, sigma)*10)/10
+ub = 2*mu-lb
+
+
+@
+
+
+<<echo=FALSE, results=hide>>=
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+if(runif(1)<0.5){
+  pquest = paste0("Calcula la longitud más frecuente. ")
+  psol = mu
+}else{
+  pquest = paste0("Calcula la longitud mediana.")
+  psol = mu
+}
+
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+
+
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+
+if(runif(1)<0.5){
+  pquest = paste0("¿Cuál es la probabilidad de que una pieza cumpla con las especificaciones?")
+  psol = pnorm(ub, mu, sigma) - pnorm(lb, mu, sigma)
+}else{
+  pquest = paste0("¿Cuál es la probabilidad de que una pieza no cumpla con las especificaciones?")
+  psol = 1 - (pnorm(ub, mu, sigma) - pnorm(lb, mu, sigma))
+}
+
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+
+
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+x = round(runif(1,0.7,0.9),2)
+
+pquest = paste0("¿Qué longitud corresponde al percentil ",x*100,"?")
+psol = qnorm(x, mu, sigma)
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+
+
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+
+
+###### PREGUNTA ######
+
+# Counter of answers
+ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+i = (ans_i+1)
+
+pquest = paste0("Calcula la desviación típica.")
+psol = sigma
+
+pquest = paste0(pquest, "~##ANSWER",i, "##")
+
+
+questions = append(questions, pquest)
+solutions = append(solutions, psol)
+
+################
+
+@
+
+
+
+<<echo=FALSE, results=hide>>=
+
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+@
+
+
+
+\begin{question}
+
+En un taller de mecanizado, se fabrican ejes cilíndricos que deben tener una longitud de \Sexpr{mu} mm. El proceso de torneado produce piezas cuya longitud sigue una distribución normal con media \Sexpr{mu} mm y varianza \Sexpr{sigma2} mm^2. Para cumplir con los requisitos de calidad, la longitud debe estar entre \Sexpr{lb} mm y \Sexpr{ub} mm.
+
+Contesta las siguientes preguntas expresando el resultado con, al menos, 4 decimales.
+
+\begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions))
+))
+@
+\end{itemize}
+
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{EC6}
+%% \exsection{normal}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

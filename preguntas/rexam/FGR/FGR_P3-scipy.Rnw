@@ -1,0 +1,245 @@
+% Descripción de la actividad
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- list()
+
+
+# Número de opciones en las preguntas schoice
+num_opciones = 5 
+
+###########
+# Parámetros exponencial (tasa lam en fallos/año; en scipy.stats.expon scale = 1 / lam)
+lam = sample(c(0.2, 0.4, 1.5, 2), 1)
+t = sample(3:8, 1)
+
+# Inicializamos los vectores vacíos
+claves = c()
+valores = c()
+
+# PDF (Función de densidad de probabilidad)
+claves = c(claves, paste0("expon.pdf(", t, ", scale=", 1,"/",lam, ")"))
+valores = c(valores, paste0("Densidad de probabilidad de fallo en t = ", t, " años, con una tasa de fallos de ", lam))
+
+claves = c(claves, paste0("expon.pdf(", t + 1, ", scale=", 1/lam, ")"))
+valores = c(valores, paste0("Densidad de probabilidad de fallo en t = ", t + 1, " años, con una tasa de fallos de ", lam))
+
+claves = c(claves, paste0("expon.pdf(", t-1, ", scale=", 1/lam, ")"))
+valores = c(valores, paste0("Densidad de probabilidad de fallo en t = ", t-1, " años, con un tiempo medio de vida de ", 1/lam, " años"))
+
+# CDF (Probabilidad acumulada / Fallo antes o en t)
+claves = c(claves, paste0("expon.cdf(", t, ", scale=", 1,"/",lam, ")"))
+valores = c(valores, paste0("Probabilidad de que un sensor falle en o antes de ", t, " años, con una tasa de fallos de ", lam))
+
+claves = c(claves, paste0("expon.cdf(", t - 1, ", scale=", 1/lam, ")"))
+valores = c(valores, paste0("Probabilidad de que un sensor falle en o antes de ", t - 1, " años, con una tasa de fallos de ", lam))
+
+claves = c(claves, paste0("expon.cdf(", t + 1, ", scale=", 1,"/",lam, ")"))
+valores = c(valores, paste0("Probabilidad de que un sensor falle en o antes de ", t + 1, " años, con un tiempo medio de vida de ", 1/lam, " años"))
+
+# SF / Fiabilidad (Supervivencia: funcionar más de t años)
+claves = c(claves, paste0("expon.sf(", t, ", scale=", 1/lam, ")"))
+valores = c(valores, paste0("Probabilidad de que un sensor funcione más de ", t, " años sin fallar, con una tasa de fallos de ", lam))
+
+claves = c(claves, paste0("expon.sf(", t + 1, ", scale=", 1,"/",lam, ")"))
+valores = c(valores, paste0("Probabilidad de que un sensor funcione más de ", t + 1, " años sin fallar, con un tiempo medio de vida de ", 1/lam, " años"))
+
+claves = c(claves, paste0("1 - expon.cdf(", t-1, ", scale=", 1/lam, ")"))
+valores = c(valores, paste0("Probabilidad de que un sensor supere los ", t-1, " años de funcionamiento, con un tiempo medio de vida de ", 1/lam, " años"))
+
+# Media (Esperanza matemática / Tiempo medio de vida)
+claves = c(claves, paste0("expon.mean(scale=", 1,"/",lam, ")"))
+valores = c(valores, paste0("Tiempo medio esperado hasta el fallo de un sensor, con una tasa de fallos de ", lam))
+
+
+# Creación del diccionario final
+expExpon = setNames(valores, claves)
+
+
+
+########
+
+comprobar_unicidad = function(expl) {
+  # 1. Comprobar claves duplicadas (nombres del vector)
+  claves = names(expl)
+  if (is.null(claves) || anyDuplicated(claves) > 0) {
+    dup_claves = unique(claves[duplicated(claves)])
+    stop(paste0("Error: Se encontraron claves duplicadas en el diccionario: ", 
+                paste(dup_claves, collapse = ", ")))
+  }
+  
+  # 2. Comprobar valores duplicados (contenido del vector)
+  valores = unname(expl)
+  if (anyDuplicated(valores) > 0) {
+    dup_valores = unique(valores[duplicated(valores)])
+    stop(paste0("Error: Se encontraron valores duplicados en el diccionario: ", 
+                paste(dup_valores, collapse = ", ")))
+  }
+  
+  #message("Validación correcta: No hay claves ni valores duplicados.")
+  return(TRUE)
+}
+
+
+generar_pregunta= function(expl, num = 5, enunciado_func = TRUE) {
+  
+  # Seleccionar y barajar entradas
+  sub_expl = sample(expl, size = num)
+  claves = names(sub_expl)
+  valores = unname(sub_expl)
+  
+  if (enunciado_func) {
+    # Pregunta sobre la función, las opciones son las explicaciones
+    preg = paste0("La sentencia \"", claves[1], "\" permite: ")
+    op = valores
+    sol = valores[1]
+  } else {
+    # Pregunta sobre el problema, las opciones son las sentencias
+    valor_min = paste0(tolower(substr(valores[1], 1, 1)), substr(valores[1], 2, nchar(valores[1])))
+    preg = paste0("Indica la sentencia para calcular: ", valor_min)
+    op = claves
+    sol = claves[1]
+  }
+  
+  # Retornar los elementos generados
+  return(list(
+    enunciado = preg,
+    opciones = op
+  ))
+}
+
+
+
+comprobar_unicidad(expExpon)
+
+
+
+
+
+@
+
+<<echo=FALSE, results=hide>>=
+
+###### PREGUNTA EXP 1 ######
+sub_i = length(questions) + 1
+
+preg = generar_pregunta(expExpon, num=num_opciones, enunciado_func = T)
+pquest = paste0(preg$enunciado," \\\\ \n\n ##ANSWER", sub_i, "##")
+
+op = preg$opciones
+sol = numeric(length(op))
+sol[1] = 1 
+
+s = sample(1:length(sol))
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol[s]))
+options[[length(solutions)]] = op[s]
+cloze_type[[length(solutions)]] = 'schoice'
+
+###### PREGUNTA EXP 2 ######
+sub_i = length(questions) + 1
+
+preg = generar_pregunta(expExpon, num=num_opciones, enunciado_func = F)
+pquest = paste0(preg$enunciado," \\\\ \n\n ##ANSWER", sub_i, "##")
+
+op = as.vector(rbind(preg$opciones, gsub("expon", "exp", preg$opciones)))
+sol = numeric(length(op))
+sol[1] = 1 
+
+s = sample(1:length(sol))
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol[s]))
+options[[length(solutions)]] = op[s]
+cloze_type[[length(solutions)]] = 'schoice'
+
+
+
+###### PREGUNTA EXP 3 ######
+sub_i = length(questions) + 1
+
+preg = generar_pregunta(expExpon, num=num_opciones, enunciado_func = T)
+pquest = paste0(preg$enunciado," \\\\ \n\n ##ANSWER", sub_i, "##")
+
+op = preg$opciones
+sol = numeric(length(op))
+sol[1] = 1 
+
+s = sample(1:length(sol))
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol[s]))
+options[[length(solutions)]] = op[s]
+cloze_type[[length(solutions)]] = 'schoice'
+
+
+###### PREGUNTA EXP 4 ######
+sub_i = length(questions) + 1
+
+preg = generar_pregunta(expExpon, num=num_opciones, enunciado_func = F)
+pquest = paste0(preg$enunciado," \\\\ \n\n ##ANSWER", sub_i, "##")
+
+op = as.vector(rbind(preg$opciones, gsub("expon", "exp", preg$opciones)))
+sol = numeric(length(op))
+sol[1] = 1 
+
+s = sample(1:length(sol))
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol[s]))
+options[[length(solutions)]] = op[s]
+cloze_type[[length(solutions)]] = 'schoice'
+
+
+
+@
+
+
+<<echo=FALSE, results=hide>>=
+
+## Preparar metainformación Cloze
+sol_string = paste(
+  sapply(seq_along(solutions), function(k) {
+    if(cloze_type[[k]] == "schoice") {
+      paste(solutions[[k]], collapse = "")
+    } else {
+      as.character(solutions[[k]])
+    }
+  }),
+  collapse = "|"
+)
+
+cloze_string = paste(cloze_type, collapse = "|")
+
+# Desenrollar todas las opciones en un único vector plano para answerlist
+all_options = unlist(options)
+@
+
+\begin{question}
+
+Utilizando el módulo \texttt{scipy.stats}, responde a las siguientes preguntas sobre la distribución Exponencial. \textit{Nota: asume que los módulos se importan con el nombre original.}
+
+\begin{enumerate}
+<<echo = FALSE, results=tex>>=
+for(k in 1:length(questions)){
+  cat(paste0("\\item ", questions[[k]], "\n\n"))
+}
+@
+\end{enumerate}
+
+<<echo=FALSE, results=tex>>=
+answerlist(all_options, markup = "latex")
+@
+
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol_string}}
+%% \exclozetype{\Sexpr{cloze_string}}
+%% \extol{0.01}
+%% \exname{scipy}
+%% \exsection{P3/scipy}

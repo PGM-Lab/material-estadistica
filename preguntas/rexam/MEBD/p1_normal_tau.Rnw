@@ -1,0 +1,83 @@
+% Descripción de la actividad: distribución exponencial, sencilla.
+
+<<echo=FALSE, results=hide>>=
+### Distribución binomial
+mu = sample(c(1,seq(0,25,5)),1)
+sd = sample(c(1,2,4,5,10, 0.2,0.5, 0.4), 1)
+
+
+p = 1/sd^2 # parámetro "desconocido" (tau)
+seed = sample(1:1000, 1)
+set.seed(seed)
+
+x = rnorm(1000, mu, sd)
+
+## A priori de p
+a = sample(1:10, 1) 
+b = sample(1:10, 1) 
+
+## A posteriori de p
+alfa = Vectorize(function(n, alfa0){alfa0 + n/2})
+beta = Vectorize(function(n, beta0){beta0 + sum((x[1:n]-mu)^2)/2})
+
+n = c(5, 10, 50, 100, 1000)
+alfa_pos = alfa(n, a)
+beta_pos = beta(n, b)  
+
+alfa_pos/beta_pos
+
+m = rbind(alfa_pos, beta_pos)
+
+
+tb = matrix(paste0( '##ANSWER',1:10,'##'),nrow = 2)
+colnames(tb) = paste0("n = ", n)
+rownames(tb) = c("$\\alpha$", "$\\beta$")
+tb
+
+sol = paste(m, collapse = '|')
+
+cloze_type = rep('num', 10)
+cloze_type = paste(cloze_type, collapse = '|')
+@
+
+
+
+
+\begin{question}
+
+
+Genera una muestra de tamaño $n = \Sexpr{length(x)}$ a partir de la distribución $N(\mu,\tau)$, con $\mu = \Sexpr{mu}$, $\tau = \Sexpr{p}$ y semilla $s = \Sexpr{seed}$.
+Obtén la distribución a posteriori del parámetro $\tau$ para los primeros 5, 10, 50, 100 y 1000 datos de la muestra, suponiendo una distribución a priori $\tau\sim \Gamma(\Sexpr{a}, \Sexpr{b})$. Utiliza al menos 3 decimales.
+
+
+<<echo=FALSE, results = tex>>= 
+
+print(xtable(tb), sanitize.text.function = function(x){x})
+@
+
+Representa en una misma gráfica la distribución a priori y las diferentes distribuciones a posteriori, incluyendo una leyenda.
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.001}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{P1}
+%% \exsection{conjugadas_normal_tau}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

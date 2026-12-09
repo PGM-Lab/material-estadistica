@@ -1,0 +1,108 @@
+<<echo=FALSE, results=hide>>=
+
+
+
+  ## QUESTION/ANSWER GENERATION
+  nq = 4
+  solution <- options <- rep(list(""), nq)
+  questions = list()
+  cloze_type <- as.list(rep('num',nq)) 
+  
+# Funcion masa de probabilidad
+  
+  Sx = c(sample(0:2,1): sample(4:7,1))
+  c = 1/sum(Sx)
+  fmp = function(x){
+    valores = Sx
+    px = c*valores
+    
+    return(ifelse(x %in% valores, px[match(x,valores)], 0))
+  }
+fmp(Sx)
+sum(fmp(Sx))
+
+ 
+# PREGUNTAS -----
+  ## c ----
+
+  questions[[1]] = paste0("Calcula el valor del parámetro $c$ para que $f(x)$ sea una f.m.p.")
+  
+  solution[[1]] = c
+  
+  
+  ## E[X] ----
+  questions[[2]] = paste0("Calcula la esperanza del número de lotes vendidos diariamente.")
+  
+  E_X = sum(Sx*fmp(Sx))
+  
+  
+  solution[[2]] = E_X
+  
+  
+  ## E[Y]----
+  questions[[3]] = paste0("Si definimos la v.a. $Y$ como el número de placas base vendidas, calcula la varianza de $Y$.")
+  n = sample(10:20, 1)
+  E_Y = E_X * n
+  
+  E_X2 = sum(Sx^2*fmp(Sx))
+  VarX = E_X2 - E_X^2
+  
+  VarY = VarX*n^2
+  solution[[3]] = VarY
+  
+  
+  # E[beneficio]----
+  coste = sample(2:7,1)*10
+  precio = sample(10:19, 1)*10
+  questions[[4]] = paste0("Si el coste de cada placa base es de ",coste," € y el precio de venta es de ",precio," €, determina el beneficio diario esperado.")
+  
+  beneficio = precio-coste
+
+  solution[[4]] = beneficio*n*E_X
+ 
+  ## METAINFORMACION -----
+  options = unlist(options)
+  cloze_type = unlist(cloze_type)
+
+  sol = paste(unlist(solution), collapse = "|")
+  cloze_type = paste(cloze_type, collapse = '|')
+  
+@
+\begin{question}
+Un mayorista de hardware informático vende placas base en lotes de \Sexpr{n} unidades. Sea $X$ el número de lotes vendidos diariamente con f.m.p.
+
+$$
+f(x) =\left\{
+\begin{array}{ll}
+	cx, &  si~ x = \Sexpr{paste(Sx, collapse = ", ")}\\
+	0, &  en~otro~caso\\
+\end{array}
+\right.
+$$
+
+Usando al menos 4 decimales, responde a las siguientes preguntas:
+\begin{itemize}
+  \item \Sexpr{questions[[1]]} ~##ANSWER1##~
+  \item \Sexpr{questions[[2]]} ~##ANSWER2##~
+  \item \Sexpr{questions[[3]]} ~##ANSWER3##~
+  \item \Sexpr{questions[[4]]} ~##ANSWER4##~
+ \end{itemize}
+ 
+<<echo=FALSE, results=tex>>=
+  answerlist(options)
+@
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exsolution{\Sexpr{sol}}
+%% \exname{Variable aleatoria}
+%% \exsection{Discreta parámetro desconocido}
+%% \extol{0.001}
+%% \exextra[numwidth,logical]{6}
+

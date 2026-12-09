@@ -1,0 +1,189 @@
+\documentclass[11pt]{article}
+
+\begin{document}
+
+% Descripción de la actividad
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- list()
+
+no_code <- list()
+
+###### 1 Subpregunta (schoice) ######
+sub_i = length(questions) + 1
+op1 = c("pow", "exp", "gamma", "Gamma", "power", "expon")
+sol1 = numeric(length(op1))
+sol1[1] = 1
+s1 = sample(1:length(sol1))
+
+questions[[sub_i]] = ""
+solutions[[sub_i]] = sol1[s1]
+options[[sub_i]] = op1[s1]
+cloze_type[[sub_i]] = 'schoice'
+
+###### 2 Subpregunta (schoice) ######
+sub_i = length(questions) + 1
+op1 = c("exp", "pow", "gamma", "Gamma", "power", "expon")
+sol1 = numeric(length(op1))
+sol1[1] = 1
+s1 = sample(1:length(sol1))
+
+questions[[sub_i]] = ""
+solutions[[sub_i]] = sol1[s1]
+options[[sub_i]] = op1[s1]
+cloze_type[[sub_i]] = 'schoice'
+
+###### 3 Subpregunta (schoice) ######
+sub_i = length(questions) + 1
+op1 = c("1.0 - math.exp(-math.pow(t / beta, alpha))",
+        "math.exp(-math.pow(t / beta, alpha))",
+        "1.0 - math.exp(-math.pow(t / alpha, beta))",
+        "math.exp(-math.pow(t / alpha, beta))",
+        "1.0 - math.pow(-math.pow(t / beta, alpha))",
+        "math.pow(-math.pow(t / beta, alpha))",
+        "1.0 - math.exp(-math.pow(t * beta, alpha))",
+        "math.exp(-math.pow(t * beta, alpha))")
+sol1 = numeric(length(op1))
+sol1[1] = 1
+s1 = sample(1:length(sol1))
+
+questions[[sub_i]] = ""
+solutions[[sub_i]] = sol1[s1]
+options[[sub_i]] = op1[s1]
+cloze_type[[sub_i]] = 'schoice'
+
+###### 4 Subpregunta (schoice) ######
+sub_i = length(questions) + 1
+op1 = c("pweibull", "hweibull", "dweibull", "fweibull", "cweibull")
+sol1 = numeric(length(op1))
+sol1[1] = 1
+s1 = sample(1:length(sol1))
+
+questions[[sub_i]] = ""
+solutions[[sub_i]] = sol1[s1]
+options[[sub_i]] = op1[s1]
+cloze_type[[sub_i]] = 'schoice'
+
+###### 5 Subpregunta (schoice) ######
+sub_i = length(questions) + 1
+op1 = c("(alpha / beta) * math.pow(t / beta, alpha - 1)",
+        "1 - (alpha / beta) * math.pow(t / beta, alpha - 1)",
+        "(beta / alpha) * math.pow(t / alpha, beta - 1)",
+        "(alpha / beta) * math.pow(t / beta, alpha)",
+        "(alpha * beta) * math.pow(t * beta, alpha - 1)",
+        "(alpha * beta) * math.pow(t * beta, alpha + 1)",
+        "(alpha / beta) * math.pow(t / beta, alpha + 1)")
+sol1 = numeric(length(op1))
+sol1[1] = 1
+s1 = sample(1:length(sol1))
+
+questions[[sub_i]] = ""
+solutions[[sub_i]] = sol1[s1]
+options[[sub_i]] = op1[s1]
+cloze_type[[sub_i]] = 'schoice'
+
+###### 6 Subpregunta (schoice) ######
+sub_i = length(questions) + 1
+op1 = c("gamma", "Gamma", "lgamma", "erf", "exp")
+sol1 = numeric(length(op1))
+sol1[1] = 1
+s1 = sample(1:length(sol1))
+
+questions[[sub_i]] = ""
+solutions[[sub_i]] = sol1[s1]
+options[[sub_i]] = op1[s1]
+cloze_type[[sub_i]] = 'schoice'
+
+## Guardar las líneas en un vector de R ##
+lineas <- c(
+  "def dweibull(t: float, alpha: float, beta: float) -> float:",
+  "  if t < 0:",
+  "    return 0.0",
+  "  if t == 0 and alpha < 1:",
+  "    return float('inf')",
+  "  return (alpha / beta) * math.##ANSWER1##(t / beta, alpha - 1) * math.##ANSWER2##(-math.pow(t / beta, alpha))",
+  "",
+  "def pweibull(t: float, alpha: float, beta: float) -> float:",
+  "  if t < 0:",
+  "    return 0.0",
+  "  return ##ANSWER3##",
+  "",
+  "def rweibull(t: float, alpha: float, beta: float) -> float:",
+  "  if t < 0:",
+  "    return 1.0",
+  "  return 1 - ##ANSWER4##(t, alpha, beta)",
+  "",
+  "def hweibull(t: float, alpha: float, beta: float) -> float:",
+  "  if t < 0:",
+  "    return 0.0",
+  "  if t == 0 and alpha < 1:",
+  "    return float('inf')",
+  "  return ##ANSWER5##",
+  "",
+  "def eweibull(alpha: float, beta: float) -> float:",
+  "  return beta * math.##ANSWER6##(1.0 + 1.0 / alpha)"
+)
+
+## Sustituir { y } por \{ y \} en todo el vector ----
+lineas <- gsub("\\{", "\\\\{", lineas)
+lineas <- gsub("\\}", "\\\\}", lineas)
+
+# Reemplaza los espacios al inicio por tildes ~
+lineas <- sapply(lineas, function(l) {
+  num_espacios <- nchar(sub("^( *).*", "\\1", l))
+  if (num_espacios > 0) {
+    indent <- paste(rep("~", num_espacios), collapse = "")
+    l <- sub("^ +", indent, l)
+  }
+  return(l)
+}, USE.NAMES = FALSE)
+
+## Preparar metainformación Cloze ----
+sol_string = paste(
+  sapply(seq_along(solutions), function(k) {
+    if(cloze_type[[k]] == "schoice") {
+      paste(solutions[[k]], collapse = "")
+    } else {
+      as.character(solutions[[k]])
+    }
+  }),
+  collapse = "|"
+)
+
+cloze_string = paste(unlist(cloze_type), collapse = "|")
+
+all_options = unlist(options)
+all_options = all_options[all_options != ""]
+@
+
+\begin{question}
+\begin{enumerate}
+\item Completa los huecos en el siguiente código fuente:
+\\[5pt]
+
+<<echo=FALSE, results=tex>>=
+for (l in lineas) {
+  cat(paste0("\\texttt{", l, "} \\\\"))
+}
+@
+
+<<echo=FALSE, results=tex>>=
+if(length(all_options) > 0){
+  answerlist(all_options, markup = "latex")
+}
+@
+\end{enumerate}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol_string}}
+%% \exclozetype{\Sexpr{cloze_string}}
+%% \extol{0.01}
+%% \exname{weibull_huecos}
+%% \exsection{P3/weibull}
+
+\end{document}

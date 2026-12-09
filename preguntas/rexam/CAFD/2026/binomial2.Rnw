@@ -1,0 +1,39 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio 2: Distribución binomial en fútbol (penaltis)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+set.seed(NULL)
+n2 <- sample(5:12, 1)
+p2 <- round(runif(1, 0.5, 0.95), 2)
+k2 <- sample(0:n2, 1)
+kac2 <- sample(max(0, n2 - 3):n2, 1)
+
+P_exacta2 <- dbinom(k2, size = n2, prob = p2)
+P_al_menos_k2 <- 1 - pbinom(kac2 - 1, size = n2, prob = p2)
+esperanza2 <- n2 * p2
+
+sol2_1 <- formatC(round(P_exacta2, 4), format = 'f', digits = 4)
+sol2_2 <- formatC(round(P_al_menos_k2, 4), format = 'f', digits = 4)
+sol2_3 <- formatC(round(esperanza2, 2), format = 'f', digits = 2)
+sol2 <- paste(sol2_1, sol2_2, sol2_3, sep = '|')
+@
+
+\begin{question}
+Un jugador de fútbol ensaya lanzamientos desde el punto de penalti. Su probabilidad habitual de convertir un penalti es aproximadamente \Sexpr{p2}. Realiza \Sexpr{n2} lanzamientos durante una sesión.
+
+\begin{enumerate}
+  \item Calcula la probabilidad exacta de anotar exactamente \Sexpr{k2} penaltis. ~##ANSWER1##~
+  \item Calcula la probabilidad de anotar al menos \Sexpr{kac2} penaltis. ~##ANSWER2##~
+  \item ¿Cuál es el número esperado de goles en la sesión? ~##ANSWER3##~
+\end{enumerate}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol2}}
+%% \extol{0.001}
+%% \exclozetype{num|num|num|}
+%% \exname{EC2}
+%% \exsection{probabilidad}

@@ -1,0 +1,818 @@
+% Descripción de la actividad: distribución normal, sencilla.
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 10)
+
+@
+
+<<>>=
+  scaleInterval = function(x, a, b){
+    ((x-min(x))/(max(x)-min(x))*(b-a))+a
+  }
+@
+
+<<>>=
+create_table <- function() {
+  library(MASS)
+
+  # X1: Recomendar (nominal): Indica si el jugador recomendar el juego: "Sí" y "No"
+  # X2: Reserva (nominal): Indica si el jugador compró por adelantado la nueva versión del juego.
+  # X3: Valoración Civ VI (cuantitativa): Puntuación dada por los jugadores a la versión VI, que puede tomar valores entre 0 y 10.
+  # X3: Valoración Civ VII (cuantitativa): Puntuación dada por los jugadores a la versión VII, que puede tomar valores entre 0 y 10.
+
+
+
+# Número de estudiantes
+n <- sample(250:450, 1)
+
+# X1: Reserva
+X1 <- sample(c("sí", "no"), size = n, replace = TRUE, prob = c(0.6, 0.4))
+
+# X2: Recomendar
+X2 <- sample(c("sí", "no"), size = n, replace = TRUE, prob = c(0.4, 0.6))
+
+# Generar X3 y X4 para cada valor de recomendar
+nno = table(X2)[1]
+nsi = table(X2)[2]
+X2 = sort(X2) # primero no, luego si
+
+# Definir la media y la matriz de covarianzas (para recomendar = no)
+mu <- c(round(runif(1, 7,8.5),2), round(runif(1, 3,6),2))  # media para X3 y X4
+sxy = runif(1, 1.7, 3)
+sx = sample(seq(0.5, 1.5, 0.1),1)
+sy = sample(seq(3.5, 4.5, 0.1),1)
+
+Sigma <- matrix(c(sx, sxy, sxy, sy), nrow = 2)  # varianzas y covarianza positiva
+
+Sigma = Matrix::nearPD(Sigma)$mat
+
+notas_a <- mvrnorm(n = nno, mu = mu, Sigma = Sigma)
+
+# Definir la media y la matriz de covarianzas (para recomendar = si)
+mu <- c(mu[1], round(runif(1, 6,8),2))  # media para X3 y X4
+Sigma <- matrix(c(4, sxy, sxy, 4), nrow = 2)  # varianzas y covarianza positiva
+
+notas_b <- mvrnorm(n = nsi, mu = mu, Sigma = Sigma)
+
+notas = rbind(notas_a, notas_b)
+cor(notas)
+# Limitar a rango [0,10]
+# X3 <- pmin(pmax(notas[,1], 0), 10)
+# X4 <- pmin(pmax(notas[,2], 0), 10)
+X3 = scaleInterval(notas[,1], mu[1]-2*sx, 10)
+X4 = scaleInterval(notas[,2],0, 10)
+
+
+# Crear data frame
+datos <- data.frame(
+  recomendar = X2,
+  reserva = X1,
+  valoracion_civ6 = round(X3, 1),
+  valoracion_civ7 = round(X4, 1)
+)
+
+# Desordenar
+s = sample(1:nrow(datos))
+datos = datos[s,]
+rownames(datos)=NULL
+
+return(datos)
+}
+@
+
+<<echo=FALSE, results=hide>>=
+datos = create_table()
+# hist(datos$valoracion_civ6)
+# hist(datos$valoracion_civ7)
+# boxplot(datos$valoracion_civ7~datos$recomendar)
+# datos2 = gather(datos, key, value, 3:4)
+# ggplot(datos2, aes(y = value, x = recomendar))+
+#   geom_boxplot()+
+#   facet_grid(reserva~key)
+
+n = nrow(datos)
+# Guardar datos
+write.table(datos, "civ7.xls")
+@
+
+
+<<echo=FALSE, results=hide, message=FALSE, warning=FALSE>>=
+# Cargar paquetes
+library(TeachingDemos)
+
+# Nivel de confianza
+conf.level = sample(c(0.9, 0.95, 0.99),1)
+alfa = 1-conf.level
+@
+
+<<>>=
+# Una muestra ------
+
+x = datos$valoracion_civ7
+
+# Alternativas: unilateral derecha o izquierda
+if(runif(1)>0.5){
+  mu0 = round(mean(x))* sample(c(1, 1.1, 1.2, 1.3),1)
+  
+ enunciadoCH1 = paste0("1. ¿Se puede suponer que la valoración media del nuevo videojuego, Civilization VII, es de al menos ",mu0," puntos, a un nivel de significación del ",(1-conf.level)*100,"\\%? Comprueba si hay evidencia de lo contrario.")
+## Alternativa 1 ----
+ ## Hipótesis ----
+   # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("Plantea las hipótesis del contraste:")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  hipotesis = c(paste0('$H_0: \\mu = ',mu0,'$ y $H_1: \\mu \\neq ',mu0,'$'),
+              paste0('$H_0: \\mu \\leq ',mu0,'$ y $H_1: \\mu > ',mu0,'$'),
+              paste0('$H_0: \\mu \\geq ',mu0,'$ y $H_1: \\mu < ',mu0,'$'),
+              paste0('$H_0: \\mu \\neq ',mu0,'$ y $H_1: \\mu = ',mu0,'$'),
+              paste0('$H_0: \\mu < ',mu0,'$ y $H_1: \\mu \\geq ',mu0,'$'),
+              paste0('$H_0: \\mu > ',mu0,'$ y $H_1: \\mu \\leq ',mu0,'$'))
+
+  s = sample(c(1:2,4:6), 3)
+  H = c(hipotesis[c(3,s)]) # correcta: H_0: \\mu \\geq mu0
+  sol = c(1,0,0,0)
+  s = sample(1:4)
+  
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = H[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+  
+  
+## Estadistico del test----
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Cuál es el valor del estadístico del contraste?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+
+  ttest = t.test(x, mu = mu0, alternative = "less")
+  psol = unname(ttest$statistic)
+
+  solutions = append(solutions, psol)
+
+}else{
+  mu0 = round(mean(x))* sample(c(1, 0.7, 0.8, 0.9),1)
+  
+ enunciadoCH1 = paste0("1. ¿Se puede suponer que la valoración media del nuevo videojuego, Civilization VII, es de a lo sumo ",mu0," puntos, a un nivel de significación del ",(1-conf.level)*100,"\\%? Comprueba si hay evidencia de lo contrario.")
+ ## Alternativa 2----- 
+ ## Hipótesis ----
+   # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("Plantea las hipótesis del contraste:")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  hipotesis = c(paste0('$H_0: \\mu = ',mu0,'$ y $H_1: \\mu \\neq ',mu0,'$'),
+              paste0('$H_0: \\mu \\leq ',mu0,'$ y $H_1: \\mu > ',mu0,'$'),
+              paste0('$H_0: \\mu \\geq ',mu0,'$ y $H_1: \\mu < ',mu0,'$'),
+              paste0('$H_0: \\mu \\neq ',mu0,'$ y $H_1: \\mu = ',mu0,'$'),
+              paste0('$H_0: \\mu < ',mu0,'$ y $H_1: \\mu \\geq ',mu0,'$'),
+              paste0('$H_0: \\mu > ',mu0,'$ y $H_1: \\mu \\leq ',mu0,'$'))
+
+  s = sample(c(1,3:6), 3)
+  H = c(hipotesis[c(2,s)]) # correcta: H_0: \\mu \\leq mu0
+  sol = c(1,0,0,0)
+  s = sample(1:4)
+  
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = H[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+  
+  
+## Estadistico del test----
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Cuál es el valor del estadístico del contraste?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+
+  ttest = t.test(x, mu = mu0, alternative = "greater")
+  psol = unname(ttest$statistic)
+
+  solutions = append(solutions, psol)
+
+}
+
+## P-valor ----
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Cuál es el p-valor del contraste?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+
+  psol = ttest$p.value
+  solutions = append(solutions, psol)
+
+## Conclusion----
+  
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Qué decisión deberíamos tomar?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+
+
+  conclusion = c('Rechazar $H_0$, puesto que $p-valor < \\alpha$',
+                 'No rechazar $H_0$, puesto que $p-valor \\geq \\alpha$',
+                 'Rechazar $H_0$, puesto que $p-valor \\geq \\alpha$',
+                 'No rechazar $H_0$, puesto que $p-valor < \\alpha$')
+
+  s = sample(1:4)
+  psol =  ifelse(ttest$p.value>=alfa, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+  solutions = append(solutions, psol)
+  
+  options[[length(solutions)]] = conclusion[s]
+  
+  cloze_type[[length(solutions)]] = 'schoice'
+
+
+@
+
+
+<<>>=
+# Alternativa: muestras independientes o emparejadas----
+  if(runif(1)>0.5){
+    # Muestras independientes -----
+## Hipótesis ----
+ 
+
+ enunciadoCH2 = paste0("2. ¿Existen diferencias estadísticamente significativas en la valoración de Civilization VII entre los jugadores que reservaron el juego y aquellos que no lo hicieron, a un nivel de significación del ",(1-conf.level)*100,"\\%?")
+ enunciadoCH2
+   
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("Si llamamos X a la valoración de Civilization VII de los jugadores que no reservaron el juego, e Y a la de los que sí lo hicieron, plantea las hipótesis del contraste:")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  hipotesis = c(paste0('$H_0: \\mu_x = \\mu_y$ y $H_1: \\mu_x \\neq \\mu_y$'),
+              paste0('$H_0: \\mu_x \\leq \\mu_y$ y $H_1: \\mu_x > \\mu_y$'),
+              paste0('$H_0: \\mu_x \\geq \\mu_y$ y $H_1: \\mu_x < \\mu_y$'),
+              paste0('$H_0: \\mu_x \\neq \\mu_y$ y $H_1: \\mu_x = \\mu_y$'),
+              paste0('$H_0: \\mu_x < \\mu_y$ y $H_1: \\mu_x \\geq \\mu_y$'),
+              paste0('$H_0: \\mu_x > \\mu_y$ y $H_1: \\mu_x \\leq \\mu_y$'))
+
+  s = sample(2:6, 3)
+  H = c(hipotesis[c(1,s)])
+  sol = c(1,0,0,0)
+  s = sample(1:4)
+  
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = H[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+
+## Contraste apropiado ----
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Cuál es el contraste apropiado en este caso?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  
+  contraste = c('Prueba t para dos muestras independientes de poblaciones normales con varianzas desconocidas, pero iguales',
+              'Prueba t para dos muestras independientes de poblaciones normales con varianzas desconocidas y distintas',
+              'Prueba t para dos muestras emparejadas de poblaciones normales ',
+              'Prueba t para la media de una población normal con varianza desconocida',
+              'Prueba $\\chi^2$ para la varianza de una población normal')
+
+
+  vtest = var.test(datos$valoracion_civ7~datos$reserva)
+  
+  sol = c(0,0,0,0,0)
+  if(vtest$p.value>= alfa){
+    sol[1] = 1
+  }else{
+    sol[2] = 1
+  }
+  s = sample(1:5)
+
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = contraste[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+  
+
+## Estadistico del test----
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Cuál es el valor del estadístico del contraste?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+
+  ttest = t.test(datos$valoracion_civ7~datos$reserva, var.equal = vtest$p.value>=alfa)
+  psol = unname(ttest$statistic)
+
+  solutions = append(solutions, psol)
+
+## P-valor ----
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Cuál es el p-valor del contraste?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+
+  psol = ttest$p.value
+  solutions = append(solutions, psol)
+
+## Conclusion----
+  
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Qué decisión deberíamos tomar?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+
+
+  conclusion = c('Rechazar $H_0$, puesto que $p-valor < \\alpha$. Por tanto, se puede afirmar que la valoración media de Civilization VII difiere significativamente entre los jugadores que reservaron el juego y aquellos que no lo hicieron.',
+                 'No rechazar $H_0$, puesto que $p-valor \\geq \\alpha$. Por tanto, se puede suponer que la valoración media de Civilization VII es igual entre los jugadores que reservaron el juego y aquellos que no lo hicieron.',
+                 'Rechazar $H_0$, puesto que $p-valor < \\alpha$. Por tanto, no existe evidencia suficiente para afirmar que la valoración media de Civilization VII difiere entre los jugadores que reservaron el juego y aquellos que no lo hicieron.',
+                 'No rechazar $H_0$, puesto que $p-valor \\geq \\alpha$. Por tanto, se puede concluir que existen diferencias significativas en la valoración media de Civilization VII entre los jugadores que reservaron el juego y los que no.')
+
+  s = sample(1:4)
+  psol =  ifelse(ttest$p.value>=alfa, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+  solutions = append(solutions, psol)
+  
+  options[[length(solutions)]] = conclusion[s]
+  
+  cloze_type[[length(solutions)]] = 'schoice'
+  
+  
+## Unilaterales -----
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Es necesario realizar un test unilateral para determinar cuál de los dos grupos valora mejor, en promedio, el nuevo juego, Civilization VII? En caso de ser necesario, realízalo e indica qué grupo otorga una valoración media significativamente más alta, a un nivel de significación del ", alfa*100,"\\%.")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+
+  op = c("No, no es necesario realizar un test unilateral",
+         "Sí, el grupo que no reservó el juego otorga una valoración media significativamente más alta",
+         "Sí, el grupo que sí reservó el juego otorga una valoración media significativamente más alta")
+  
+  sol = c(0,0,0)
+  if(ttest$p.value>=alfa){
+    sol[1] = 1
+  }else{
+    # Unilaterales
+    # H1: X > Y (no reserva > sí reserva) 
+    rigthTest = t.test(datos$valoracion_civ7~datos$reserva, var.equal = vtest$p.value>=alfa, alternative = 'greater')
+    if(rigthTest$p.value< alfa){
+      sol[2] = 1
+    }else{
+      sol[3] = 1
+    }
+
+  }
+  
+  psol = paste(sol, collapse = "")
+  solutions = append(solutions, psol)
+  
+  options[[length(solutions)]] = op
+  
+  cloze_type[[length(solutions)]] = 'schoice'
+
+  }else{
+    # Muestras emparejadas -----
+  
+  ## Hipótesis ----
+ 
+ enunciadoCH2 = paste0("2. ¿Existen diferencias estadísticamente significativas en la valoración que los jugadores otorgan a Civilization VII en comparación con la que le dieron a la entrega anterior, Civilization VI? Utiliza un nivel de significación del ",(1-conf.level)*100,"\\%.")
+ enunciadoCH2
+   
+  
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("Si llamamos X a la valoración que los jugadores dan a Civilization VI e Y a la que le dan a Civilization VII, plantea las hipótesis del contraste:")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  hipotesis = c(paste0('$H_0: \\mu_x = \\mu_y$ y $H_1: \\mu_x \\neq \\mu_y$'),
+              paste0('$H_0: \\mu_x \\leq \\mu_y$ y $H_1: \\mu_x > \\mu_y$'),
+              paste0('$H_0: \\mu_x \\geq \\mu_y$ y $H_1: \\mu_x < \\mu_y$'),
+              paste0('$H_0: \\mu_x \\neq \\mu_y$ y $H_1: \\mu_x = \\mu_y$'),
+              paste0('$H_0: \\mu_x < \\mu_y$ y $H_1: \\mu_x \\geq \\mu_y$'),
+              paste0('$H_0: \\mu_x > \\mu_y$ y $H_1: \\mu_x \\leq \\mu_y$'))
+
+  s = sample(2:6, 3)
+  H = c(hipotesis[c(1,s)])
+  sol = c(1,0,0,0)
+  s = sample(1:4)
+  
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = H[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+  
+  
+## Contraste apropiado ----
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Cuál es el contraste apropiado en este caso?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  
+  contraste = c('Prueba t para dos muestras independientes de poblaciones normales con varianzas desconocidas, pero iguales',
+              'Prueba t para dos muestras independientes de poblaciones normales con varianzas desconocidas y distintas',
+              'Prueba t para dos muestras emparejadas de poblaciones normales ',
+              'Prueba t para la media de una población normal con varianza desconocida',
+              'Prueba $\\chi^2$ para la varianza de una población normal')
+
+
+
+  
+  sol = c(0,0,1,0,0)
+
+  s = sample(1:5)
+
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  options[[length(solutions)]] = contraste[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+
+  
+  ## Estadistico del test----
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Cuál es el valor del estadístico del contraste?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+
+  ttest = t.test(datos$valoracion_civ6, datos$valoracion_civ7, paired = T)
+  psol = unname(ttest$statistic)
+
+  solutions = append(solutions, psol)
+
+## P-valor ----
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Cuál es el p-valor del contraste?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+
+  psol = ttest$p.value
+  solutions = append(solutions, psol)
+
+## Conclusion----
+  
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Qué decisión deberíamos tomar?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+
+
+  conclusion = c('Rechazar $H_0$, puesto que $p-valor < \\alpha$. Por tanto, se puede afirmar que la valoración media de ambas entregas es significativamente distinta.',
+                 'No rechazar $H_0$, puesto que $p-valor \\geq \\alpha$. Por tanto, se puede suponer que la valoración media de ambas entregas es la misma.',
+                 'Rechazar $H_0$, puesto que $p-valor < \\alpha$. Por tanto, no hay suficiente evidencia para afirmar que la valoración media de ambas entregas sea significativamente distinta.',
+                 'No rechazar $H_0$, puesto que $p-valor \\geq \\alpha$. Por tanto, la diferencia media entre ambas valoraciones es estadísticamente significativa.')
+
+  s = sample(1:4)
+  psol =  ifelse(ttest$p.value>=alfa, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+  solutions = append(solutions, psol)
+  
+  options[[length(solutions)]] = conclusion[s]
+  
+  cloze_type[[length(solutions)]] = 'schoice'
+  
+  
+  ## Unilaterales -----
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Es necesario realizar un test unilateral para determinar cuál de las dos entregas (Civilization VI o Civilization VII) es mejor valorada en promedio? En caso de ser necesario, realízalo e indica qué entrega recibe la valoración más alta, a un nivel de significación del ", alfa*100,"\\%.")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+
+  op = c("No, no es necesario realizar un test unilateral",
+         "Sí, Civilization VI recibe una valoración media significativamente mayor",
+         "Sí, Civilization VII recibe una valoración media significativamente mayor")
+  
+  sol = c(0,0,0)
+  if(ttest$p.value>=alfa){
+    sol[1] = 1
+  }else{
+    # Unilaterales
+    # H1: X > Y (civ6 > civ7) 
+    rigthTest = t.test(datos$valoracion_civ6, datos$valoracion_civ7,paired = T, alternative = 'greater')
+    
+    if(rigthTest$p.value< alfa){
+      sol[2] = 1
+    }else{
+      sol[3] = 1
+    }
+
+  }
+  
+  psol = paste(sol, collapse = "")
+  solutions = append(solutions, psol)
+  
+  options[[length(solutions)]] = op
+  
+  cloze_type[[length(solutions)]] = 'schoice'
+  }
+  
+@
+
+
+
+
+
+% <<>>=
+% # Proporciones -----
+%    enunciadoCH3 = paste0("3. ¿Es la proporción de jugadores que recomendarían Civilization VII significativamente mayor entre aquellos que reservaron el juego en comparación con los que no lo hicieron? Plantea un contraste de hipótesis apropiado y concluye utilizando un nivel de significación del ",(1-conf.level)*100,"\\%.")
+%    
+%    
+% ## Hipostesis -----
+%   # Counter of answers
+%   ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+%   i = (ans_i+1)
+%   
+%   pquest = paste0('Si llamamos $p_x$ a la proporción de jugadores que recomendarían Civilization VII entre quienes reservaron el juego, y $p_y$ a la proporción de jugadores que recomendarían el juego entre quienes no lo reservaron, plantea las hipótesis del contraste. ')
+% 
+%   pquest = paste0(pquest, "~##ANSWER",i, "##")
+%   
+%   questions = append(questions, pquest)
+% 
+% 
+%   hipotesis = c(paste0('$H_0: p_x = p_y$ y $H_1: p_x \\neq p_y$'),
+%               paste0('$H_0: p_x < p_y$ y $H_1: p_x \\geq p_y$'),
+%               paste0('$H_0: p_x \\geq p_y$ y $H_1: p_x < p_y$'),
+%               paste0('$H_0: p_x \\leq p_y$ y $H_1: p_x > p_y$')
+%               )
+% 
+%   sol = c(0,0,0,1)
+%   s = sample(1:4)
+%   
+%   psol = paste(sol[s], collapse = '')
+%   solutions = append(solutions, psol)
+%   
+%   
+%   options[[length(solutions)]] = hipotesis[s]
+%   cloze_type[[length(solutions)]] = 'schoice'
+% 
+%   
+% ## Contraste apropiado ----
+%   # Counter of answers
+%   ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+%   i = (ans_i+1)
+%   
+%   pquest = paste0('¿Cuál es el contraste apropiado en este caso?')
+%   pquest = paste0(pquest, "~##ANSWER",i, "##")
+%   
+%   questions = append(questions, pquest)
+% 
+% 
+%   contraste = c('Prueba de diferencia de dos proporciones',
+%               'Prueba binomial para una muestra',
+%               'Prueba t para dos muestras independientes de poblaciones normales con varianzas desconocidas y distintas',
+%               'Prueba t para dos muestras independientes de poblaciones normales con varianzas desconocidas, pero iguales',
+%               'Prueba t para dos muestras emparejadas de poblaciones normales ')
+% 
+% 
+%   s = sample(1:5)
+%   sol = c(1,0,0,0,0)
+%   
+%   psol = paste(sol[s], collapse = '')
+%   solutions = append(solutions, psol)
+%   
+%   options[[length(solutions)]] = contraste[s]
+%   cloze_type[[length(solutions)]] = 'schoice'
+% 
+%   
+% ## Estadistico del test----
+%   # Counter of answers
+%   ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+%   i = (ans_i+1)
+%   pquest = paste0("¿Cuál es el valor del estadístico del contraste?")
+%   pquest = paste0(pquest, "~##ANSWER",i, "##")
+%   
+%   questions = append(questions, pquest)
+% 
+%   m = table(datos$reserva, datos$recomendar)
+%   m = m[2:1,]
+%   exitos = m[,2]
+%   ensayos = rowSums(m)
+%   # $H_0: p_x \\leq p_y$ y $H_1: p_x > p_y$ (X: reservaron; Y: no reservaron)
+%   ptest = prop.test(exitos, ensayos, alternative = "greater")
+%   
+%   psol = unname(ptest$statistic)
+% 
+%   solutions = append(solutions, psol)
+%   
+%   
+% ## P-valor ----
+%   # Counter of answers
+%   ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+%   i = (ans_i+1)
+%   
+%   pquest = paste0("¿Cuál es el p-valor obtenido?")
+%   pquest = paste0(pquest, "~##ANSWER",i, "##")
+%   
+%   questions = append(questions, pquest)
+% 
+%   
+%   pval = ptest$p.value
+%   psol = pval
+% 
+%   solutions = append(solutions, psol)
+% 
+% 
+% ## Conclusion----
+% 
+%   # Counter of answers
+%   ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+%   i = (ans_i+1)
+%   pquest = paste0("¿Qué decisión deberíamos tomar?")
+%   pquest = paste0(pquest, "~##ANSWER",i, "##")
+%   
+%   questions = append(questions, pquest)
+%   
+%   conclusion = c('Rechazar $H_0$. Por tanto, se puede afirmar que la proporción de jugadores que recomendarían Civilization VII es significativamente mayor entre aquellos que reservaron el juego en comparación con los que no lo hicieron.',
+%                  'No rechazar $H_0$. Por tanto, no existe evidencia suficiente para afirmar que la proporción de recomendaciones sea mayor entre quienes reservaron Civilization VII.',
+%                  'Rechazar $H_0$. Por tanto, se puede suponer que la proporción de jugadores que recomendaría Civilization VII es igual en ambos grupos.',
+%                  'No rechazar $H_0$. Por tanto, existe evidencia suficiente para concluir que la proporción de recomendaciones es mayor entre los jugadores que reservaron el juego.')
+% 
+%   s = sample(1:4)
+% 
+% 
+%   psol = ifelse(pval>=alfa, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+%   solutions = append(solutions, psol)
+%   
+%   options[[length(solutions)]] = conclusion[s]
+%   cloze_type[[length(solutions)]] = 'schoice'
+%   
+% @
+
+<<echo=FALSE, results=hide>>=
+
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+@
+
+
+
+\begin{question}
+
+Los desarrolladores de la saga de videojuegos Civilization acaban de lanzar su última entrega, Civilization VII. Como parte de su estrategia de análisis post-lanzamiento, el equipo de análisis de datos quiere analizar cómo ha sido recibido el nuevo juego entre los jugadores. 
+
+Para este estudio, se ha recopilado la siguiente información de una muestra representativa de \Sexpr{n} jugadores durante el primer mes de lanzamiento. 
+
+\begin{itemize}
+\item \textbf{recomendar} (sí/no): Indica si el jugador recomendaría Civilization VII a otros jugadores (Sí) o no lo haría (No).
+\item \textbf{reserva} (sí/no):  Indica si el jugador compró la nueva versión de Civilization VII por adelantado (Sí) antes de su lanzamiento oficial, o si la compró después del lanzamiento (No).
+\item \textbf{valoracion_civ6} [0-10]: Puntuación que cada jugador le otorgó a la versión anterior de la saga, Civilization VI, en una escala del 0 al 10.
+\item \textbf{valoracion_civ7} [0-10]: Puntuación que cada jugador le otorgó a la nueva versión, Civilization VII, también en una escala del 0 al 10.
+\end{itemize}
+
+Los datos están disponibles en el archivo \url{civ7.xls}.
+Suponiendo que ambas variables cuantitativas siguen una distribución normal, contesta las siguientes preguntas expresando el resultado con, al menos, 4 decimales.
+
+
+
+%%% PREGUNTA 1
+
+<<echo = FALSE, results=tex>>=
+writeLines(enunciadoCH1)
+@
+
+\begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions[1:4]))
+))
+@
+\end{itemize}
+
+
+
+%%% PREGUNTA 2
+<<echo = FALSE, results=tex>>=
+writeLines(enunciadoCH2)
+@
+
+\begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions[5:10]))
+))
+@
+\end{itemize}
+
+
+
+
+% %%% PREGUNTA 3
+% 
+% <<echo = FALSE, results=tex>>=
+% writeLines(enunciadoCH3)
+% @
+
+\begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions[11:15]))
+))
+@
+\end{itemize}
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.001}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{EC7}
+%% \exsection{Contrastes}
+%% \exextra[numwidth,logical]{6}
+
+
+
+
+
+
+
+
+
+

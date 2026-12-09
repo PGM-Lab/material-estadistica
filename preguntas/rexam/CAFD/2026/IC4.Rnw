@@ -1,0 +1,99 @@
+<<echo=FALSE, results=hide>>=
+library(dplyr)
+
+##### 
+n <- sample(60:90, 1)
+alpha <- 0.05
+
+##### 
+# Continuas
+vo2max <- round(rnorm(n, mean = 55, sd = 6), 1)   # VO2 Máximo (ml/kg/min)
+vatios <- round(rnorm(n, mean = 280, sd = 40), 1) # Potencia umbral (W)
+
+# Categóricas
+nivel     <- sample(c("Amateur", "Elite"), n, replace = TRUE, prob = c(0.7, 0.3))
+dieta     <- sample(c("Omnívora", "Vegana", "Paleo"), n, replace = TRUE)
+suplemento <- sample(c("Si", "No"), n, replace = TRUE)
+
+datos <- data.frame(
+  ID = 1:n,
+  Nivel_Atleta = nivel,
+  Dieta_Tipo = dieta,
+  Suplementacion = suplemento,
+  VO2_Max = vo2max,
+  Potencia_W = vatios
+)
+
+##### 3. EXPORTACIÓN
+
+haven::write_sav(datos, "triatlon.sav")
+
+
+##### 4. CÁLCULO DE SOLUCIONES 
+# A. Descriptiva: ¿Cuántos atletas son de nivel Elite?
+sol_n_elite <- sum(datos$Nivel_Atleta == "Elite")
+
+# B. Descriptiva: Media de Potencia_W global
+sol_media_vatios <- round(mean(datos$Potencia_W), 2)
+
+# C. Descriptiva: ¿Cuál es el valor máximo de VO2_Max?
+sol_max_vo2 <- max(datos$VO2_Max)
+
+# D. Inferencia: IC 95% para VO2_Max SOLO en el grupo "Amateur"
+datos_amateur <- datos %>% filter(Nivel_Atleta == "Amateur")
+n_am <- nrow(datos_amateur)
+m_am <- mean(datos_amateur$VO2_Max)
+s_am <- sd(datos_amateur$VO2_Max)
+se_am <- s_am / sqrt(n_am)
+t_crit <- qt(1 - alpha/2, df = n_am - 1)
+
+sol_ic_inf <- round(m_am - t_crit * se_am, 2)
+sol_ic_sup <- round(m_am + t_crit * se_am, 2)
+
+solutions <- c(sol_n_elite, sol_media_vatios, sol_max_vo2, sol_ic_inf, sol_ic_sup)
+sol <- paste(solutions, collapse = '|')
+@
+
+\begin{question}
+Se ha realizado un estudio con una muestra de triatletas para analizar factores de rendimiento. Los datos se encuentran en el archivo \url{triatlon.sav} con las siguientes variables: 
+
+
+
+\begin{enumerate}
+\item[Nivel\_Atleta:] Clasificación del deportista según su rendimiento y experiencia competitiva:\textit{Amateur}, Deportistas recreativos con carga de entrenamiento inferior a 10 horas semanales; y \textit{Elite}, Deportistas de alto rendimiento con licencia competitiva nacional o internacional.
+    
+    \item[Dieta\_Tipo:] Patrón alimentario principal seguido por el atleta durante el último macrociclo de entrenamiento: \texttt{Omnívora}, \texttt{Vegana} y \texttt{Paleo}.
+    
+    \item[Suplementacion:] Variable que indica si el atleta consume ayudas ergogénicas (cafeína, creatina, geles, etc.) para mejorar su rendimiento (\texttt{Si} / \texttt{No}).
+    
+    \item[VO2\_Max:] Consumo máximo de oxígeno relativo, expresado en mililitros por kilogramo de peso corporal por minuto (\textbf{ml/kg/min}). Representa la capacidad aeróbica máxima del sujeto.
+    
+    \item[Potencia\_W:] Potencia mecánica generada en el Umbral Funcional de Potencia (FTP), medida en vatios (\textbf{W}) mediante un potenciómetro.
+
+\end{enumerate}
+
+Responde a las siguientes cuestiones con, mínimo, 3 decimales:
+
+\begin{enumerate}
+    \item ¿Cuántos atletas pertenecen al nivel \textbf{Elite}?  ~##ANSWER1##~
+    \item ¿Cuál es la potencia media para el total de la muestra? ~##ANSWER2##~
+    \item ¿Cuál es el valor máximo registrado en la variable VO2\_Max? ~##ANSWER3##~
+    \item Calcula el intervalo de confianza al 95\% para la media del VO2\_Max de los atletas de nivel Amateur.
+  
+\end{enumerate}
+
+\begin{tabular}{|l|c|}
+  \hline
+  Límite Inferior IC 95\% (Amateur) & ~##ANSWER4##~ \\
+  \hline
+  Límite Superior IC 95\% (Amateur) & ~##ANSWER5##~ \\
+  \hline
+\end{tabular}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.05}
+%% \exclozetype{num|num|num|num|num}
+%% \exname{Triatlon_Multivariante_SPSS}

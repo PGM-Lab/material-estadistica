@@ -1,0 +1,60 @@
+<<echo=FALSE, results=hide>>=
+## DATA GENERATION
+N = 50
+tabla_aleatoria <- function(N) {
+  parts <- sort(sample(1:(N-3), 3))
+  ni = c(parts[1], parts[2] - parts[1], parts[3] - parts[2], N - parts[3])
+  fi = ni / N
+  Ni = cumsum(ni)
+  Fi = cumsum(fi)
+
+  frec = data.frame(ni=ni, fi=fi, Ni=Ni, Fi=Fi)
+
+ if (runif(1)>0.5)
+    mask = data.frame(ni=c(T,T,F,F), fi=c(F,T,F,F), Ni=c(F,F,T,F), Fi=rep(F,4))
+  else
+    mask = data.frame(ni=c(T,F,F,F), fi=c(T,T,F,F), Ni=c(F,F,T,F), Fi=rep(F,4))
+
+  list(frec=frec,mask=mask)
+}
+
+
+N = sample(c(25,50,125),1)
+tabla = tabla_aleatoria(N)
+frec = as.matrix(tabla$frec)
+mask = as.matrix(tabla$mask)
+
+tb = frec
+tb[!mask] = paste0( '##ANSWER',1:12,'##')
+tb
+solutions = frec[!mask]
+sol = paste(solutions, collapse = '|')
+
+cloze_type = rep('num', 12)
+cloze_type = paste(cloze_type, collapse = '|')
+@
+
+\begin{question}
+Completa la siguiente tabla de frecuencias. Utiliza al menos 2 decimales.
+
+<<echo=FALSE, results = tex>>= 
+m = cbind(1:4,tb)
+colnames(m)[1] = 'xi' 
+colnames(m) = paste('~~~',colnames(m))
+print(xtable(m,align = rep('c', 6)), sanitize.text.function = function(x){x},include.rownames = F)
+@
+
+
+
+\end{question}
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{Tema1}
+%% \exsection{Frecuencias}
+%% \exextra[numwidth,logical]{TRUE}

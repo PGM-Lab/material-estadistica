@@ -1,0 +1,149 @@
+<<echo=FALSE, results=hide>>=
+library(dplyr)
+library(ggplot2)
+library(haven)
+
+##### 1. PARÁMETROS ALEATORIOS
+n <- sample(65:90, 1)
+alpha <- 0.05
+tipo_contraste <- sample(1:2, 1) 
+
+##### 2. GENERACIÓN DE VARIABLES
+genero_idx <- sample(c("H", "M"), 1)
+genero_label <- ifelse(genero_idx == "H", "los Hombres", "las Mujeres")
+
+# Relación Dispersión: Horas vs Bienestar
+# MODIFICACIÓN: Pendiente aumentada a 0.8 y ruido controlado a 12 para que sea positiva clara pero débil
+horas_entreno <- round(runif(n, 4, 18), 1)
+felicidad <- 35 + (0.8 * horas_entreno) + rnorm(n, 0, 12) 
+felicidad <- round(pmin(pmax(felicidad, 0), 100), 1)
+
+# Estructura condicional de variables según el tipo de contraste
+if(tipo_contraste == 1) {
+  grupo_label <- sample(c("Suplemento", "Placebo"), n, replace = TRUE)
+  rendimiento <- round(rnorm(n, 70, 10) + ifelse(grupo_label == "Suplemento", 5, 0), 2)
+  
+  datos <- data.frame(
+    ID = 1:n,
+    Genero = sample(c("H", "M"), n, replace = TRUE),
+    Nivel_Motivacion = factor(sample(c("Bajo", "Medio", "Alto"), n, replace = TRUE), levels = c("Bajo", "Medio", "Alto")),
+    Horas_Semanales = horas_entreno,
+    Bienestar_Percibido = felicidad,
+    Grupo_Estudio = grupo_label,
+    Rendimiento_Final = rendimiento
+  )
+  
+  desc_variables_inf <- "\\item Grupo_Estudio: Condición experimental (Suplemento o Placebo).
+                         \\item Rendimiento_Final: Puntuación obtenida en el test de rendimiento tras la intervención."
+  enunciado_inf <- "Un investigador desea saber si existen diferencias significativas en el Rendimiento_Final entre los dos grupos de la variable Grupo_Estudio."
+  
+} else {
+  pre_test <- round(rnorm(n, 65, 8), 2)
+  post_test <- round(pre_test + rnorm(n, 3, 2), 2)
+  
+  datos <- data.frame(
+    ID = 1:n,
+    Genero = sample(c("H", "M"), n, replace = TRUE),
+    Nivel_Motivacion = factor(sample(c("Bajo", "Medio", "Alto"), n, replace = TRUE), levels = c("Bajo", "Medio", "Alto")),
+    Horas_Semanales = horas_entreno,
+    Bienestar_Percibido = felicidad,
+    Rend_Pre = pre_test,
+    Rend_Post = post_test
+  )
+  
+  desc_variables_inf <- "\\item Rend_Pre: Rendimiento físico antes de iniciar el programa.
+                         \\item Rend_Post: Rendimiento físico tras finalizar las 6 semanas de entrenamiento."
+  enunciado_inf <- "Un investigador desea comprobar si el programa de entrenamiento ha provocado una mejora significativa comparando los valores de Rend_Pre y Rend_Post."
+}
+
+##### 3. EXPORTACIÓN
+haven::write_sav(datos, "investigacion_deportiva.sav")
+
+##### 4. CÁLCULO DE SOLUCIONES
+solutions <- character(8)
+
+# Descriptiva
+solutions[1] <- as.character(round(mean(datos$Bienestar_Percibido[datos$Genero == genero_idx]), 3))
+tab_mod <- table(datos$Nivel_Motivacion)
+s2 <- which.max(tab_mod[c("Bajo", "Medio", "Alto")])
+sol2 <- rep(0, 3); sol2[s2] <- 1; solutions[2] <- paste0(sol2, collapse = '')
+
+# Relación
+solutions[3] <- "10" # Positiva
+solutions[4] <- "01" # Débil
+
+# Inferencia
+if(tipo_contraste == 1) {
+  t_test <- t.test(Rendimiento_Final ~ Grupo_Estudio, data = datos, var.equal = TRUE)
+  val_media <- round(mean(datos$Rendimiento_Final), 3)
+} else {
+  t_test <- t.test(datos$Rend_Post, datos$Rend_Pre, paired = TRUE)
+  val_media <- round(mean(datos$Rend_Post - datos$Rend_Pre), 3)
+}
+solutions[5] <- as.character(round(as.numeric(t_test$statistic), 3))
+solutions[6] <- as.character(round(as.numeric(t_test$p.value), 4))
+solutions[7] <- as.character(val_media)
+
+# Decisión
+s8 <- if(t_test$p.value < alpha) 1 else 2
+sol8 <- rep(0, 2); sol8[s8] <- 1; solutions[8] <- paste0(sol8, collapse = '')
+
+final_sol <- paste(solutions, collapse = '|')
+@
+
+\begin{question}
+Se presenta un estudio sobre los factores que influyen en la salud mental y el desempeño de atletas profesionales. El objetivo es analizar cómo la carga de trabajo y la motivación afectan al bienestar, además de evaluar una intervención de rendimiento. Los datos se encuentran en \url{investigacion_deportiva.sav} con las siguientes variables:
+
+\begin{itemize}
+    \item Genero: Sexo biológico (H: Hombre, M: Mujer).
+    \item Nivel\_Motivacion: Nivel de interés percibido (Bajo, Medio, Alto).
+    \item Horas\_Semanales: Tiempo medio de entrenamiento activo a la semana.
+    \item Bienestar\_Percibido: Escala de estado anímico (0-100 puntos).
+    \item \Sexpr{desc_variables_inf}
+\end{itemize}
+
+
+<<echo=FALSE, fig=TRUE, height=4, width=5, fig.align='center'>>=
+# MODIFICACIÓN: Estética del gráfico mejorada para mayor claridad visual de la recta
+ggplot(datos, aes(x = Horas_Semanales, y = Bienestar_Percibido)) +
+  geom_point(alpha = 0.6) + 
+  geom_smooth(method = "lm", se = FALSE, color = "darkgreen", size = 1.2) +
+  theme_bw() + 
+  labs(title = "Dispersión: Horas vs Bienestar",
+       x = "Horas de Entrenamiento", y = "Bienestar Percibido (0-100)")
+@
+
+Responda con, al menos, 3 decimales:
+
+
+    \begin{itemize}
+        \item ¿Cuál es la media de \textit{Bienestar\_Percibido} para \Sexpr{genero_label}? ~##ANSWER1##~
+        \item ¿Cuál es la moda de la variable \textit{Nivel\_Motivacion}? ~##ANSWER2##~
+  
+        \item Teniendo en cuenta el gráfico mostrado, ¿Qué dirección tiene la relación entre el tiempo de entrenamiento y el bienestar percibido? ~##ANSWER3##~
+        \item ¿Cómo es la intensidad o fuerza de esta relación? ~##ANSWER4##~
+
+        \item \Sexpr{enunciado_inf} (alfa=0.05).
+    
+    \begin{tabular}{|l|c|}
+    \hline
+    Estadístico de contraste (t) & ~##ANSWER5##~ \\ \hline
+    Significación bilateral (p-valor) & ~##ANSWER6##~ \\ \hline
+    Media analizada (del total o de la diferencia) & ~##ANSWER7##~ \\ \hline
+    \end{tabular}
+
+    \item ¿Existen diferencias estadísticamente significativas? ~##ANSWER8##~
+\end{itemize}
+
+<<echo=FALSE, results=tex>>=
+answerlist(c(rep("", 1), c("Bajo", "Medio", "Alto"), c("Positiva", "Negativa"), c("Fuerte", "Débil"), rep("", 3), c("Sí", "No")))
+@
+
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{final_sol}}
+%% \extol{0.01}
+%% \exclozetype{num|schoice|schoice|schoice|num|num|num|schoice}
+%% \exname{Examen_Dinamico_Completo}

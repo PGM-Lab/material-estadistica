@@ -1,0 +1,322 @@
+% Descripción: TABLAS DE FRECUENCIAS UNIDIMENSIONALES. DELFINES
+
+<<echo=FALSE, results=hide>>=
+###### RESULTADOS:
+questions <- list()
+solutions <- list()
+options <- list()
+@
+
+
+<<echo=FALSE, results=hide>>=
+library(dplyr)
+library(MASS)
+
+####### FUNCIONES
+
+## DATOS
+
+# my sample ---------------
+mysample = function(x, size, replace = TRUE, prob = NULL){
+  correct = F
+  while(correct == F){
+  y = sample(x, size, replace = replace, prob = prob)
+  tb = table(y)
+    if(!any(duplicated(tb)) & length(x)==length(unique(y))){
+      correct = T
+    }
+  }
+y
+}
+
+  scaleInterval = function(x, a, b){
+    ((x-min(x))/(max(x)-min(x))*(b-a))+a
+  }
+# create data frame ---------------
+create_table <- function() {
+  p1 = runif(1, 0.35, 0.5)
+  p2 = runif(1, 0.35, 0.5)
+  p3 = 1-p1-p2
+  sexo = factor(mysample(1:3, n, replace = T, prob = c(p1,p2,p3)), labels = c('Hembra', 'Macho',"Sin determinar"))
+  
+  p1 = runif(1, 0.2, 0.4)
+  p2 = runif(1, 0.35, 0.55)
+  p3 = 1-p1-p2
+  edad = factor(mysample(1:3, n, replace = T, prob = c(p1, p2, p3)), labels = c('Juvenil', 'Adulto', 'Senior'))
+ 
+  
+  # crear variables continuas para cada valor de edad
+  # matriz correlaciones
+  R = matrix(c(1, 0.8, 0.7, 0.8, 1, 0.7, 0.7, 0.7, 1), ncol = 3)
+  n1 = table(edad) 
+  df1 = as.data.frame(mvrnorm(n=n1[1], mu=rep(0, ncol(R)), Sigma=R, empirical=TRUE))
+  df2 = as.data.frame(mvrnorm(n=sum(n1[2:3]), mu=rep(0, ncol(R)), Sigma=R, empirical=TRUE))
+  # JUVENILES
+  minLon = runif(1, 90,110)
+  maxLon = runif(1, 170, 190)
+  minP = runif(1, 50, 70)
+  maxP = runif(1, 80, 105)
+  minAn = runif(1,40, 60)
+  maxAn = runif(1, 80, 93)
+  
+  lonJ = round(scaleInterval(df1$V1, minLon, maxLon),1)
+  pesoJ = round(scaleInterval(df1$V2, minP, maxP),1)
+  ancJ = round(scaleInterval(df1$V3, minAn, maxAn),1)
+  
+  # ADULTOS / SENIOR
+  minLon = runif(1,130, 150)
+  maxLon = runif(1, 200, 250)
+  minP = runif(1,70, 80)
+  maxP = runif(1, 100, 130)
+  minAn = runif(1,60, 80)
+  maxAn = runif(1,130,175)
+  
+  lonA = round(scaleInterval(df2$V1, minLon, maxLon),1)
+  pesoA = round(scaleInterval(df2$V2, minP, maxP),1)
+  ancA = round(scaleInterval(df2$V3, minAn, maxAn),1)
+
+  df = data.frame(Sexo = sexo, Edad = edad)
+  df[which(df$Edad== "Juvenil"),c("Longitud", "Peso", "Anchura")] = c(lonJ, pesoJ, ancJ)
+  df[which(df$Edad== "Adulto"|df$Edad=="Senior"),c("Longitud", "Peso", "Anchura")] = c(lonA, pesoA, ancA)
+  
+
+  df
+}
+
+
+
+
+
+##### CREAR MATRIZ DE DATOS
+
+n = sample(70:90,1)
+m <- create_table()
+
+summary(m)
+
+# Formato CSV:
+
+write.table(m, "delfines.xls")
+summary(m)
+@
+
+
+
+
+<<echo=FALSE, results=hide>>=
+
+# Tabla de frecuencias ----
+
+# Elegir variable categorica al azar
+  k1 = sample(1:2, 1)
+  
+  f = sample(1:2, 1)
+  
+  x = m[,k1]
+  
+  questions[[1]] = paste0("Devuelve la distribución de frecuencias ",c("absolutas", "relativas (en \\\\%)")[f]," de la variable '",
+                        c("\\\\textit{Sexo}", 
+                          "\\\\textit{Edad}")[k1],"'."
+                        )
+  frec_abs1 = table(x)
+  
+  freq = switch (f,
+    table(x),
+    prop.table(table(x))*100
+  )
+  lab_p1 = names(freq)
+  solutions[[1]] = unname(freq)
+  tb1 = freq
+  tb1[1:3] = paste0( '##ANSWER',1:3,'##')
+  
+  
+  
+## Preguntas de la tabla-------- 
+  
+  #Elegir categoría
+  k = sample(1:3,1)
+  pfreq2 = names(frec_abs1[k])
+  questions[[2]] = paste0("¿Cuántos individuos identificados como '",pfreq2, "' han varado en Almería este último año?")
+  
+  solutions[[2]] = unname(frec_abs1[k]) 
+  
+  
+  k = sample(setdiff(1:3,k),1)
+  pfreq3 = names(frec_abs1[k])
+  questions[[3]] = paste0("¿Qué porcentaje de ejemplares identificados como '",pfreq3, "' han aparecido varados?")
+  solutions[[3]] = (unname(frec_abs1[k])/n)*100 # Porcentaje 
+
+
+# AGRUPAR VARIABLE EN INTERVALOS -----
+## Agrupa la variable AL AZAR en 4 intervalos
+  
+  m1 = m[,3:5] # las dos cuantitativas
+  km = sample(1:3,1) # elegir una variable aleatoriamente
+  v1 = m1[,km]
+  
+  q1 = c("Longitud","Peso","Anchura")[km]
+  
+  z1 = cut(v1,breaks = 4, include.lowest = T, right = T)
+  
+  
+  questions[[4]] = paste0("Agrupa la variable '",q1,"' en 4 intervalos de igual amplitud y cerrados por la derecha (con el primer intervalo cerrado por la izquierda también). Devuelve la distribución de frecuencias absolutas de la variable agrupada.")
+  
+  freq = table(z1)
+
+  lab_p3 = names(freq)
+  
+  solutions[[4]] = unname(freq)
+  
+  tb3 = freq
+  tb3[1:4] = paste0( '##ANSWER',6:9,'##')
+  
+
+@
+
+
+<<echo=FALSE, results=hide>>=
+# AGRUPAR VARIABLES CONTINUAS EN INTERVALOS II ----
+  v2 = sample(setdiff(1:3,km),1)
+
+  x = m1[,v2]
+  
+  # para la variable que condiciona
+  cond2 = sort(sample(20:80,1)) # cuantiles para la variable 
+  br2 = round(quantile(x, probs = cond2/100),0)
+
+
+questions[[5]] = paste0("Agrupa la variable '", c("Longitud","Peso","Anchura")[v2],"' en 2 intervalos cerrados por la derecha (con el primer intervalo cerrado por la izquierda también) con punto de corte en ", br2,". Devuelve la distribución de frecuencias relativas (en tanto por 1) de la variable agrupada.")
+
+  z2 = cut(x, breaks = c(min(x), br2, max(x)),include.lowest = T, right = T)
+  
+  freq = prop.table(table(z2))
+  lab_p4 = names(freq)
+  solutions[[5]] = unname(freq)
+  
+  tb4 = freq
+  tb4[1:2] = paste0( '##ANSWER',10:11,'##')
+@
+
+<<>>=
+# FRECUENCIAS ACUMULADAS DE VARIABLE ORDINAL-------
+  
+  x = m[,"Edad"]
+  s = sample(1:2,1)
+  f2 = c('absolutas', 'relativas (en tanto por 1)')[s]
+  questions[[6]] = paste0("Obtén la distribución de frecuencias ",f2," acumuladas de la variable 'Edad'.")
+  
+  edad = factor(x, levels = c('Juvenil', 'Adulto', 'Senior'))
+  
+   freq = switch(s,
+    cumsum(table(edad)),
+    cumsum(prop.table(table(edad)))
+  )
+  lab_p6 = names(freq)
+  solutions[[6]] = unname(freq)
+  tb6 = freq
+  tb6[1:3] = paste0( '##ANSWER',12:14,'##')
+
+  
+  
+@
+
+
+<<echo=FALSE, results=hide>>=
+# METAINFORMACION ----
+
+
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(solutions, function(x){
+  if(is.character(x)){
+    'schoice'
+  }else{
+    rep('num', length(x))
+  }
+})
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+@
+
+
+\begin{question}
+
+Se estudia la presencia de delfín común (\textit{Delphinus delphis}) en los varamientos de la provincia de Almería durante un año, registrando las siguientes variables: 
+
+\begin{itemize}
+\item \textbf{Sexo}, codificada como "Macho", "Hembra" o "Sin determinar".
+\item \textbf{Edad}, codificada como ``Adulto", "Juvenil" o "Senior".
+\item \textbf{Longitud} total del animal, en cm.
+\item \textbf{Peso} total del animal, en kg.
+\item \textbf{Anchura} del animal, en cm.
+\end{itemize}
+
+
+Los datos se encuentran en el archivo \url{delfines.xls}. A partir de estos datos, responde a las siguientes preguntas con, al menos, dos decimales en las preguntas de tipo numérico. % (Los datos proporcionados son ficticios):
+
+
+\begin{itemize}
+
+\item \Sexpr{questions[[1]]}
+<<echo=FALSE, results = tex>>= 
+m = as.matrix(t(tb1), ncol = 3)
+colnames(m) = paste('~~~',colnames(m))
+print(xtable(m,align = rep('c', 4)), sanitize.text.function = function(x){x},include.rownames = F)
+@
+
+\item \Sexpr{questions[[2]]}~##ANSWER4##~
+
+\item \Sexpr{questions[[3]]}~##ANSWER5##~
+
+
+\item \Sexpr{questions[[4]]}
+<<echo=FALSE, results = tex>>= 
+m = as.matrix(t(tb3), ncol = 4)
+# colnames(m) = paste('~~~',colnames(m))
+colnames(m) = NULL
+print(xtable(m,align = rep('c', 5)), sanitize.text.function = function(x){x},include.rownames = F)
+@
+
+
+\item \Sexpr{questions[[5]]}
+<<echo=FALSE, results = tex>>= 
+m = as.matrix(t(tb4), ncol = 2)
+colnames(m) = paste('~~~',colnames(m))
+print(xtable(m,align = rep('c', 3)), sanitize.text.function = function(x){x},include.rownames = F)
+@
+
+\item \Sexpr{questions[[6]]}
+<<echo=FALSE, results = tex>>= 
+m = as.matrix(t(tb6), ncol = 3)
+colnames(m) = paste('~~~',colnames(m))
+print(xtable(m,align = rep('c', 4)), sanitize.text.function = function(x){x},include.rownames = F)
+@
+
+\end{itemize}
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+@
+
+\end{question}
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{Tema1_Tablas}
+%% \exsection{Autoevaluacion tablas frecuencias}
+%% \exextra[numwidth,logical]{TRUE}

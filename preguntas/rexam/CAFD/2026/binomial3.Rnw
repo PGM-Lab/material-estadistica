@@ -1,0 +1,39 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio 3: Distribución binomial en tenis (puntos de servicio)
+% Formato compatible con R/exams y Moodle
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+set.seed(NULL)
+n3 <- sample(8:20, 1)
+p3 <- round(runif(1, 0.55, 0.9), 2)
+k3 <- sample(0:n3, 1)
+kac3 <- sample(max(0, n3 - 4):n3, 1)
+
+P_exacta3 <- dbinom(k3, size = n3, prob = p3)
+P_al_menos_k3 <- 1 - pbinom(kac3 - 1, size = n3, prob = p3)
+esperanza3 <- n3 * p3
+
+sol3_1 <- formatC(round(P_exacta3, 4), format = 'f', digits = 4)
+sol3_2 <- formatC(round(P_al_menos_k3, 4), format = 'f', digits = 4)
+sol3_3 <- formatC(round(esperanza3, 2), format = 'f', digits = 2)
+sol3 <- paste(sol3_1, sol3_2, sol3_3, sep = '|')
+@
+
+\begin{question}
+En un entrenamiento de tenis, un jugador tiene una probabilidad de ganar el punto en su servicio de aproximadamente \Sexpr{p3}. En una tanda se jugaron \Sexpr{n3} servicios.
+
+\begin{enumerate}
+  \item Calcula la probabilidad exacta de ganar exactamente \Sexpr{k3} de esos servicios. ~##ANSWER1##~
+  \item Calcula la probabilidad de ganar al menos \Sexpr{kac3} servicios. ~##ANSWER2##~
+  \item ¿Cuál es el número esperado de puntos ganados en el servicio? ~##ANSWER3##~
+\end{enumerate}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol3}}
+%% \extol{0.001}
+%% \exclozetype{num|num|num|}
+%% \exname{EC3}
+%% \exsection{probabilidad}

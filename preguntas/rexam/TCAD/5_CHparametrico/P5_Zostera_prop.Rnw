@@ -1,0 +1,457 @@
+<<echo=FALSE, results=hide>>=
+# create data frame ---------------
+  
+  #  \textbf{Provincia}, codificada como "Almería", "Granada" o "Málaga", representa la ubicación geográfica del punto de muestreo.
+#  \textbf{Densidad 2012}, representa la densidad de las praderas (número de haces por metro cuadrado) en el año 2012.
+# \textbf{Densidad 2022}, representa la densidad de las praderas (número de haces por metro cuadrado) en el año 2022.
+# \textbf{Mata viva}, representa el porcentaje de mata viva dentro de la pradera.
+# \textbf{Floración}, codificada como 0 si no se ha observado floración en la pradera, y 1 si sí se ha observado.
+# \textbf{Fondo}, codificada como "Rocoso" o "Arenoso", representa el tipo de sustrato en el que se encuentra la pradera.
+create_table <- function() {
+  # para cada provincia, obtener una muestra
+  ni = sample(25:40,3)
+  Provincia = rep(c('Almería', 'Granada', 'Málaga'), ni)
+  
+  n<-sum(ni)
+  
+  # FONDO MARINO
+  f1 = sample(c('Rocoso', 'Arenoso'), ni[1], replace = T, prob = c(0.3, 0.7))
+  f2 = sample(c('Rocoso', 'Arenoso'), ni[2], replace = T, prob = c(0.5, 0.5))
+  f3 = sample(c('Rocoso', 'Arenoso'), ni[3], replace = T, prob = c(0.7, 0.3))
+  Fondo = c(f1, f2, f3)
+  
+  # DENSIDAD: media y varianza
+  m = round(runif(3, 0.2, 0.7)*1000)
+  mu = sample(m, 3, replace = T)
+  s = mu/10
+  # Densidad de haces en 2012
+  x1 = rnorm(ni[1], mean = mu[1], sd = s[1])
+  x2 = rnorm(ni[2], mean = mu[2], sd = s[2])
+  x3 = rnorm(ni[3], mean = mu[3], sd = s[3])
+  # Densidad de haces en 2022
+  sdev = rep(s,ni)
+  k = sample(c(0,0,1,-1),1)
+  
+  X = c(x1, x2, x3)
+  Y = X+k*sdev+rnorm(n, sd = mean(sdev)*1.5)
+  
+  Densidad2012 = round(X,1)
+  Densidad2022 = round(Y,1)
+  
+
+  # FLORACION
+  p = sample(2:9/10, 3)
+  px = sample(p, 3, replace = T)
+  f1 = sample(c(0, 1), size = ni[1], prob = c(px[1], 1-px[1]), replace = T)
+  f2 = sample(c(0, 1), size = ni[2], prob = c(px[2], 1-px[2]), replace = T)
+  f3 = sample(c(0, 1), size = ni[3], prob = c(px[3], 1-px[3]), replace = T)
+  
+  Floracion = c(f1, f2, f3)
+  Floracion
+  
+  
+  # MATA VIVA
+  m = round(runif(3, 0.3, 0.9)*100)
+  mu = sample(m, 3, replace = T)
+  s = mu/10
+  # Densidad de haces en 2012
+  x1 = rnorm(ni[1], mean = mu[1], sd = s[1])
+  x2 = rnorm(ni[2], mean = mu[2], sd = s[2])
+  x3 = rnorm(ni[3], mean = mu[3], sd = s[3])
+  MV = c(x1, x2, x3)
+  MV = ifelse(MV<0, 0, MV)
+  MV = ifelse(MV>100, 100, MV)
+  MV = round(MV, 1)
+  
+
+  df = data.frame(Provincia = Provincia, Fondo = Fondo, Floracion = Floracion)
+
+  
+
+  df
+  
+}
+
+
+
+
+##### CREAR MATRIZ DE DATOS y DICCIONARIO ----
+
+det = F
+while (det == F) {
+  m <- create_table()
+
+
+  ## comprobacion 1---
+  x = table( m$Provincia, m$Floracion)
+  x = x[,c(2:1)]
+  ptest = prop.test(x)
+  
+  
+  pval = ptest$p.value
+  
+  pwise = pairwise.prop.test(x)$p.value
+  
+  id = which(pwise<0.05)
+  id = ifelse(id==4, 3,id)
+  
+  if((pval<0.05 & length(id)>0)|pval>0.05){
+    det = T
+  }
+
+}
+@
+
+
+<<echo=FALSE, results=hide>>=
+# Formato CSV:
+
+write.table(m, "Zostera.xls")
+
+
+
+
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- vector('list', length = 6)
+@
+
+
+<<echo=FALSE, results=hide>>=
+# 2 Proporciones -----
+
+
+## Hipostesis -----
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0('Si llamamos $p_x$ a la proporción de praderas en fondo arenoso que presentan floración, y $p_y$ a la proporción de praderas en fondo rocoso que presentan floración, plantea las hipótesis del contraste. ')
+
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+
+
+  hipotesis = c(paste0('$H_0: X \\text{ e } Y$ son estadísticamente independientes; y $H_1: X \\text{ e } Y$ son estadísticamente dependientes'),
+              paste0('$H_0: p_x < p_y$ y $H_1: p_x \\geq p_y$'),
+              paste0('$H_0: \\mu_x = \\mu_y$ y $H_1: \\mu_x \\neq \\mu_y$'),
+              paste0('$H_0: p_x = p_y$ y $H_1: p_x \\neq p_y$'))
+
+  sol = c(0,0,0,1)
+  s = sample(1:4)
+  
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  
+  
+  options[[length(solutions)]] = hipotesis[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+
+
+## Contraste apropiado ----
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0('¿Cuál es el contraste apropiado en este caso?')
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+
+
+  contraste = c('Prueba binomial para una muestra',
+              'Prueba t para dos muestras independientes',
+              'Prueba de Wilcoxon para dos muestras independientes',
+              'Prueba de diferencia de dos proporciones',
+              'Prueba $\\chi^2$ de independencia')
+
+
+  s = sample(1:5)
+  sol = c(0,0,0,1,0)
+  
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+  
+  options[[length(solutions)]] = contraste[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+
+## P-valor ----
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  pquest = paste0("¿Cuál es el p-valor obtenido?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+
+  # calculo p-valor
+  x = table(m$Fondo, m$Floracion)
+  x = x[,c(2:1)]
+  ptest = prop.test(x)
+  
+  pval = ptest$p.value
+  psol = pval
+
+  solutions = append(solutions, psol)
+
+
+## Conclusion----
+
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Qué decisión deberíamos tomar?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  conclusion = c('Rechazar $H_0$. Por tanto, se puede afirmar que la proporción de praderas con floración es significativamente distinta según el tipo de fondo marino.',
+                 'No rechazar $H_0$. Por tanto, es aceptable suponer que el tipo de fondo no afecta a la proporción de praderas que presentan floración.',
+                 'Rechazar $H_0$. Por tanto, se puede afirmar que el tipo de fondo no afecta a la floración de las praderas.',
+                 'No rechazar $H_0$. Por tanto, es aceptable suponer que la proporción de praderas con floración es significativamente distinta según el tipo de fondo marino.')
+
+  s = sample(1:4)
+
+
+  psol = ifelse(pval>=0.05, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+  solutions = append(solutions, psol)
+  
+  options[[length(solutions)]] = conclusion[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+@
+
+
+<<echo=FALSE, results=hide>>=
+# k proporciones ----
+
+## Hipotesis -----
+
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+
+
+  pquest = paste0('Si llamamos $p_i$ a la proporción de praderas que presentan floración en la provincia $i$, con $i = \\left\\{1: \\text{Almería}; 2: \\text{Granada}; 3: \\text{Málaga}\\right\\}$, plantea las hipótesis del contraste. ')
+
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+
+  questions = append(questions, pquest)
+
+  hipotesis = c(paste0('$H_0: p_1 = p_2 = p_3$ y $H_1: p_i \\neq p_j$, para algún $i\\neq j$'),
+              paste0('$H_0: p_1 > p_2 > p_3$ y $H_1:p_1 < p_2 < p_3$'),
+              paste0('$H_0: p_1 = p_2 = p_3$ y $H_1: p_1 \\neq p_2 \\neq p_3$'),
+              paste0('$H_0: p_i \\neq p_j$, para algún $i\\neq j$ y $H_1: p_1 = p_2 = p_3$'))
+
+  sol = c(1,0,0,0)
+  s = sample(1:4)
+
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+
+  options[[length(solutions)]] = hipotesis[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+
+
+
+## Contraste apropiado ----
+
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+
+  pquest = paste0('¿Cuál es el contraste apropiado en este caso?')
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+
+  questions = append(questions, pquest)
+
+
+  contraste = c('Prueba binomial para una muestra',
+              'Prueba t para dos muestras independientes',
+              'Prueba de Wilcoxon para dos muestras independientes',
+              'Prueba de diferencia de k proporciones',
+              'Prueba $\\chi^2$ de independencia')
+
+  s = sample(1:5)
+  sol = c(0,0,0,1,0)
+
+  psol = paste(sol[s], collapse = '')
+  solutions = append(solutions, psol)
+
+  options[[length(solutions)]] = contraste[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+
+## P-valor ----
+
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+
+  pquest = paste0("¿Cuál es el p-valor obtenido?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+
+  questions = append(questions, pquest)
+
+  # calculo p-valor
+  x = table( m$Provincia, m$Floracion)
+  x = x[,c(2:1)]
+
+  ptest = prop.test(x)
+  pval = ptest$p.value
+
+  psol = pval
+  solutions = append(solutions, psol)
+
+
+## Conclusion----
+
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Qué decisión deberíamos tomar?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+
+  questions = append(questions, pquest)
+
+  conclusion = c('Rechazar $H_0$. Por tanto, se puede afirmar que existen diferencias estadísticamente significativas en al menos 2 grupos.',
+                 'No rechazar $H_0$. Por tanto, se puede suponer que las 3 muestras proceden de poblaciones de idéntico comportamiento.',
+                 'Rechazar $H_0$. Por tanto, se puede afirmar que existen diferencias estadísticamente significativas entre todos los grupos.',
+                 'No rechazar $H_0$. Por tanto, se puede afirmar que existen diferencias estadísticamente significativas en al menos 2 grupos.')
+
+  s = sample(1:4)
+
+  psol = ifelse(pval>=0.05, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+  solutions = append(solutions, psol)
+
+  options[[length(solutions)]] = conclusion[s]
+  cloze_type[[length(solutions)]] = 'schoice'
+
+
+## Post-hoc----
+    # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Es necesario realizar un test de comparaciones múltiples? En caso de ser necesario, realízalo e indica entre qué grupos existen diferencias estadísticamente significativas, a un nivel de significación del 5\\%.")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+
+  questions = append(questions, pquest)
+
+
+  # prueba post-hoc
+  pwise = pairwise.prop.test(x)$p.value
+
+  id = which(pwise<0.05)
+  id = ifelse(id==4, 3,id)
+
+  lev = c('Almería - Granada', 'Almería - Málaga', 'Granada - Málaga')
+
+  posthoc = c('No, no es necesario', lev)
+
+
+  sol = c(0,0,0,0)
+  if(pval>=0.05){
+    sol[1] = 1
+  }else{
+    sol[id+1] = 1
+  }
+  psol = paste(sol, collapse = '')
+  solutions = append(solutions, psol)
+
+  options[[length(solutions)]] = posthoc
+  cloze_type[[length(solutions)]] = 'mchoice'
+@
+
+
+<<echo=FALSE, results=hide>>=
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+@
+
+
+
+
+
+\begin{question}
+
+El archivo \url{Zostera.xls} contiene datos sobre praderas de \textit{Zostera marina} situadas en las costas de las provincias de Almería, Granada y Málaga. Para cada punto de muestreo, se han tomado los siguientes datos:
+
+\begin{itemize}
+\item \textbf{Provincia}, codificada como ``Almería", "Granada" o "Málaga", representa la ubicación geográfica del punto de muestreo.
+\item \textbf{Fondo}, codificada como "Rocoso" o ``Arenoso", representa el tipo de sustrato en el que se encuentra la pradera.
+\item \textbf{Floración}, codificada como 0 si no se ha observado floración en la pradera, y 1 si sí se ha observado.
+
+
+\end{itemize}
+
+
+A partir de estos datos, responde a las siguientes preguntas con, al menos, dos decimales en las preguntas de tipo numérico. % (Los datos proporcionados son ficticios):
+
+
+\begin{enumerate}
+
+  \item Contrasta, a un nivel de significación del 5\%, si la proporción de praderas que presenta floración se ve afectada por el tipo de fondo.
+    \begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+  writeLines(c(
+  paste("\\item", unlist(questions[1:4]))
+  ))
+@
+    \end{itemize}
+
+    \item Contrasta, a un nivel de significación del 5\%, si la proporción de praderas que presenta floración difiere significativamente según la provincia.
+    \begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+  writeLines(c(
+  paste("\\item", unlist(questions[5:9]))
+  ))
+@
+    \end{itemize}
+\end{enumerate}
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+@
+
+
+\end{question}
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{Contrastes de hipotesis}
+%% \exsection{Proporciones}
+%% \exextra[numwidth,logical]{6}

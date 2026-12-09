@@ -1,0 +1,254 @@
+% Descripción de la actividad: CH e IC media independientes distribucion Normal
+
+<<Inicializacion,echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+@
+
+<<CreacionMuestra,echo=FALSE, results=hide>>=
+# Muestra
+n = sample(10:17, 1)
+
+# Nivel de confianza
+conf.level = sample(c(0.9, 0.95, 0.99),1)
+# Funcion para reescalar los datos
+reescalar <- function(x,a,b){
+  min = min(x)
+  max = max(x)
+  return((x-min)*(b-a)/(max-min)+a)
+}
+control <- F
+while(!control){
+  control = T
+  # Generamos la primera muestra
+  x<- rnorm(n,0,1)
+  tiempo1<- round(reescalar(x,runif(1,4,6),runif(1,10,12)),2)
+  if(shapiro.test(tiempo1)$p.value<(1-conf.level)){
+    control = F
+  }
+  if(nortest::lillie.test(tiempo1)$p.value<(1-conf.level)){
+    control = F
+  }
+  # Generamos la segunda muestra independiente
+  x<- rnorm(n,0,1)
+  tiempo2 <- round(reescalar(x,runif(1,4,6),runif(1,10,12)),2)
+  if(shapiro.test(tiempo2)$p.value<(1-conf.level)){
+  control = F
+  }
+  if(nortest::lillie.test(tiempo2)$p.value<(1-conf.level)){
+  control = F
+  }
+  # Construccion del ttest
+  if(control == T){
+    datos<- rbind(data.frame("Tiempo" = tiempo1,"Grupo" = "A"),
+                  data.frame("Tiempo" = tiempo2,"Grupo" = "B"))
+    datos$Grupo <-as.factor(datos$Grupo)
+    varTest = car::leveneTest(datos$Tiempo,group = datos$Grupo,center = "mean")
+    varTest
+    if(varTest$`Pr(>F)`[1]>=(1-conf.level)){
+      ttest = t.test(tiempo1,tiempo2,paired = F,var.equal = T)
+    }else{
+      ttest = t.test(tiempo1,tiempo2,paired = F,var.equal = F)
+    }
+    # Comprobamos que no es NA el p-valor
+    if(is.na(ttest$p.value)){
+      control = F
+    }
+  }
+}
+haven::write_sav(datos,"horasPantalla.sav")
+@
+
+<<VarianzasIguales,echo=FALSE, results=hide>>=
+# Varianza-----
+
+# Counter of answers
+  # ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  # i = (ans_i+1)
+  # pquest = paste0("Si el nivel de confianza es ",conf.level*100,"\\% ¿Debemos considerar las varianzas iguales?")
+  # pquest = paste0(pquest, "~##ANSWER",i, "##")
+  # 
+  # questions = append(questions, pquest)
+
+
+  conclusion = c('No, puesto que $p-valor < \\alpha$',
+                 'Sí, puesto que $p-valor \\geq \\alpha$',
+                 'No, puesto que $p-valor \\geq \\alpha$',
+                 'Sí, puesto que $p-valor < \\alpha$')
+
+  s = sample(1:4)
+  # psol =  ifelse(ttest$pval>=0.05, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+  varEquals = varTest$`Pr(>F)`[1]>=(1-conf.level)
+  # psol =  ifelse(varEquals, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+  # solutions = append(solutions, psol)
+  # options[[length(solutions)]] = conclusion[s]
+  # 
+@
+
+
+<<ICMedia,echo=FALSE, results=hide>>=
+# IC media-----
+
+# Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1):(ans_i+2)
+  s = sample(1:2,1)
+  pquest = c(paste0("Calcula un intervalo de confianza al ", conf.level*100,"\\% para la diferencia de tiempo del grupo A con el grupo B."),
+             paste0("Calcula un intervalo de confianza al ", conf.level*100,"\\% para la diferencia de tiempo del grupo B con el grupo A."))[s]
+  pquest = paste0(pquest, " $\\mu \\in $ [",paste0("~##ANSWER",i, "##", collapse = ", "), "]")
+  
+  questions = append(questions, pquest)
+  if(s == 1){
+    ic = t.test(tiempo1,tiempo2, conf.level = conf.level,paired = F,var.equal = varEquals)$conf.int
+  }else{
+   ic = t.test(tiempo2,tiempo1, conf.level = conf.level, paired = F,var.equal = varEquals)$conf.int 
+  }
+  attributes(ic) = NULL
+  psol = list(ic)
+  
+  solutions = append(solutions, psol)
+
+@
+
+
+<<ContrasteHipotesis>>=
+# CH media -----
+
+    enunciadoCH1 = paste0("Realiza un contraste de hipótesis apropiado para tratar de concluir si el tiempo medio de cada grupo es el mismo a un nivel de significación del ",(1-conf.level)*100,"\\%.")
+## Estadistico del test----
+  # Counter of answers
+  # ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  # i = (ans_i+1)
+  # pquest = paste0("¿Cuál es el valor del estadístico del contraste?")
+  # pquest = paste0(pquest, "~##ANSWER",i, "##")
+  # 
+  # questions = append(questions, pquest)
+  # psol = unname(ttest$statistic)
+  # 
+  # solutions = append(solutions, psol)
+
+## P-valor ----
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Cuál es el p-valor del contraste?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+
+  psol = ttest$p.value
+  solutions = append(solutions, psol)
+
+## Conclusion----
+  
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  pquest = paste0("¿Qué decisión deberíamos tomar?")
+  pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+
+
+  conclusion = c('Rechazar $H_0$, puesto que $p-valor < \\alpha$',
+                 'No rechazar $H_0$, puesto que $p-valor \\geq \\alpha$',
+                 'Rechazar $H_0$, puesto que $p-valor \\geq \\alpha$',
+                 'No rechazar $H_0$, puesto que $p-valor < \\alpha$')
+
+  s = sample(1:4)
+  # psol =  ifelse(ttest$pval>=0.05, paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+  psol =  ifelse(ttest$p.value>=(1-conf.level), paste(c(0,1,0,0)[s], collapse = ''),paste(c(1,0,0,0)[s], collapse = ''))
+  solutions = append(solutions, psol)
+  
+  options[[length(solutions)]] = conclusion[s]
+  
+  # cloze_type[[length(solutions)]] = 'schoice'
+@
+
+
+<<OpcionesYTipoPreguntas,echo=FALSE, results=hide>>=
+
+options = lapply(1:length(solutions), function(i){
+  if(is.character(solutions[[i]])){
+    options[[i]]
+  }else{
+    rep('', length(solutions[[i]]))
+  }
+})
+
+cloze_type <- vector('list', length = length(solutions))
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+options = unlist(options)
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+
+@
+
+
+
+\begin{question}
+
+Se está investigando las horas diarias que los universitarios emplean las pantallas. A continuación, en el fichero \url{horasPantalla.sav} se muestra el tiempo, en horas, de \Sexpr{n} universitarios de la universidad A y de \Sexpr{n} universitarios de la universidad B.
+
+Suponiendo que los datos proceden de una distribución normal, contesta las siguientes preguntas expresando el resultado con, al menos, 4 decimales.
+
+\begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions[1]))
+))
+@
+\end{itemize}
+
+<<echo = FALSE, results=tex>>=
+writeLines(c(
+paste(enunciadoCH1)
+))
+@
+
+\begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste("\\item", unlist(questions[-1]))
+))
+@
+\end{itemize}
+
+
+
+<<echo=FALSE, results=tex>>=
+answerlist(options)
+
+@
+
+
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{Inferencia}
+%% \exsection{EC_IC-CH independientes}
+%% \exextra[numwidth,logical]{6}

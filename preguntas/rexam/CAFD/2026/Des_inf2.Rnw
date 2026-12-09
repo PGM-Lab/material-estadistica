@@ -1,0 +1,123 @@
+<<echo=FALSE, results=hide>>=
+library(dplyr)
+library(haven)
+library(psych) # Para la matriz de correlación
+
+##### 1. PARÁMETROS ALEATORIOS
+n <- sample(140:190, 1)
+alpha <- 0.05
+p_valor_pct <- sample(c(25, 50, 75, 80, 90), 1)
+
+##### 2. GENERACIÓN DE DATOS
+# Variables base
+Dieta <- sample(c("Mediterranea", "Control"), n, replace = TRUE)
+
+# Adherencia (Mejor en Mediterránea por diseño del estudio)
+Adherencia <- ifelse(Dieta == "Mediterranea", 
+                     round(rnorm(n, 10, 2), 0), 
+                     round(rnorm(n, 6, 2.5), 0))
+Adherencia <- pmin(pmax(Adherencia, 0), 14)
+
+# Glucosa Basal (Independiente al inicio)
+Glucosa_Basal <- round(rnorm(n, 105, 12), 1)
+
+# Insulina Pre (Con outliers para justificar Mediana)
+Insulina_Pre <- round(exp(rnorm(n, log(12), 0.3)), 2)
+Insulina_Pre[1:4] <- c(45.2, 48.5, 52.1, 55.0) # Outliers claros
+
+# Insulina Post (Influenciada por Dieta y Adherencia)
+# La dieta Mediterránea y mayor adherencia bajan la insulina
+Insulina_Post <- Insulina_Pre * (1 - (Adherencia/40)) - 
+                 ifelse(Dieta == "Mediterranea", 2, 0) + rnorm(n, 0, 1)
+Insulina_Post <- round(pmax(Insulina_Post, 2), 2)
+
+# Resultado (Estado nutricional) y Mejoría
+Resultado <- sample(c("Normopeso", "Sobrepeso", "Obesidad"), n, 
+                    replace = TRUE, prob = c(0.2, 0.5, 0.3))
+                    
+# Mejoría clínica (Asociada a la Dieta Mediterránea)
+prob_mejoria <- ifelse(Dieta == "Mediterranea", 0.7, 0.3)
+Mejoria <- sapply(prob_mejoria, function(p) sample(c("Si", "No"), 1, prob = c(p, 1-p)))
+
+datos <- data.frame(ID=1:n, Dieta, Resultado, Glucosa_Basal, 
+                    Insulina_Pre, Insulina_Post, Adherencia, Mejoria)
+
+haven::write_sav(datos, "nutricion.sav")
+
+##### 3. CÁLCULO DE SOLUCIONES
+sol <- character(15)
+
+# BLOQUE 1: DESCRIPTIVA
+sol[1] <- "Mediana" # Razonamiento asimetría
+sol[2] <- as.character(round(quantile(datos$Glucosa_Basal, p_valor_pct/100), 3))
+cv_med <- sd(datos$Adherencia[datos$Dieta=="Mediterranea"]) / mean(datos$Adherencia[datos$Dieta=="Mediterranea"])
+sol[3] <- as.character(round(cv_med, 3))
+sol[4] <- names(which.max(table(datos$Resultado))) # Moda
+
+# BLOQUE 2: BIDIMENSIONAL
+tab_res_diet <- prop.table(table(datos$Dieta, datos$Resultado), 2) * 100
+sol[5] <- as.character(round(tab_res_diet["Control", "Sobrepeso"], 3)) # Condicionada
+sol[6] <- as.character(round(mean(datos$Adherencia[datos$Mejoria=="Si"]), 3)) # Media condicionada
+
+# Correlaciones (R^2)
+matriz_r <- cor(datos[, c("Glucosa_Basal", "Insulina_Pre", "Insulina_Post", "Adherencia")])
+matriz_r2 <- matriz_r^2
+# Variables con r2 más alto (excluyendo la diagonal)
+diag(matriz_r2) <- 0
+indices_max <- which(matriz_r2 == max(matriz_r2), arr.ind = TRUE)
+sol[7] <- paste(colnames(matriz_r2)[indices_max[1,]], collapse = " y ")
+sol[8] <- if(matriz_r2["Adherencia", "Insulina_Post"] > 0.5) "Si" else "No"
+
+# BLOQUE 3: INFERENCIA
+# Muestras Independientes
+t_ind <- t.test(Insulina_Post ~ Dieta, data = datos, var.equal = TRUE)
+sol[9] <- as.character(round(t_ind$statistic, 3))
+sol[10] <- as.character(round(t_ind$p.value, 4))
+sol[11] <- if(t_ind$p.value < alpha) "Si" else "No"
+
+# Muestras Emparejadas
+t_pair <- t.test(datos$Insulina_Post, datos$Insulina_Pre, paired = TRUE)
+sol[12] <- as.character(round(t_pair$statistic, 3))
+sol[13] <- as.character(round(t_pair$p.value, 4))
+
+# Chi-cuadrado
+chi <- chisq.test(table(datos$Dieta, datos$Mejoria))
+sol[14] <- as.character(round(chi$statistic, 3))
+sol[15] <- if(chi$p.value < alpha) "Si" else "No"
+
+final_sol <- paste(sol, collapse = '|')
+@
+
+\begin{question}
+Un estudio clínico evalúa el impacto de la \textbf{Dieta Mediterránea} frente a una \textbf{Dieta Control} en marcadores metabólicos. Use el archivo \url{nutricion.sav} para responder.
+
+\textbf{BLOQUE 1: Descriptiva Unidimensional}
+\begin{enumerate}
+    \item Si \textit{Insulina\_Pre} presenta fuertes outliers superiores, el estadístico de tendencia central más robusto es: ##ANSWER1##
+    \item El valor del percentil \Sexpr{p_valor_pct} de la Glucosa Basal es: ##ANSWER2##
+    \item El Coeficiente de Variación de la Adherencia en la Dieta Mediterránea es: ##ANSWER3##
+    \item ¿Qué categoría de estado nutricional (\textit{Resultado}) es la más frecuente en la muestra?: ##ANSWER4##
+\end{enumerate}
+
+\textbf{BLOQUE 2: Descriptiva Bidimensional}
+\begin{enumerate}
+    \item De los pacientes con \textbf{Sobrepeso}, ¿qué porcentaje (%) seguía la Dieta Control?: ##ANSWER5##
+    \item La media de Adherencia en los pacientes que tuvieron \textbf{Mejoria} es: ##ANSWER6##
+    \item Según la matriz de coeficientes de determinación ($R^2$), ¿qué dos variables tienen la relación más fuerte?: ##ANSWER7##
+    \item ¿Explica la Adherencia más del 50\% de la varianza de la Insulina Post? (Si/No): ##ANSWER8##
+\end{enumerate}
+
+\textbf{BLOQUE 3: Inferencia}
+\begin{enumerate}
+    \item Contraste de Insulina\_Post según Dieta: Estadístico t: ##ANSWER9## | p-valor: ##ANSWER10## | ¿Existen diferencias?: ##ANSWER11##
+    \item Contraste Emparejado (Insulina Pre vs Post): Estadístico t: ##ANSWER12## | p-valor: ##ANSWER13##
+    \item Test Chi-cuadrado (Dieta vs Mejoria): Valor $\chi^2$: ##ANSWER14## | ¿Existe asociación?: ##ANSWER15##
+\end{enumerate}
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{final_sol}}
+%% \exclozetype{string|num|num|string|num|num|string|string|num|num|string|num|num|num|string}
+%% \exname{Examen_Nutricion_Metabolismo}
+%% \extol{0.01}

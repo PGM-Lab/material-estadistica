@@ -1,0 +1,192 @@
+<<echo=FALSE, results=hide>>=
+## QUESTION/ANSWER GENERATION
+  nq = 5
+  solutions  <- list()
+  questions = list()
+  cloze_type <- as.list(rep('num',nq)) 
+  
+  # Número de valores
+  k = sample(3:5, 1)
+
+  
+  # Probabilidad acumulada
+  p = sort(c(sample(seq(0.2, 0.8, 0.15),k-1),1))
+  
+  Fx = stepfun(x = 1:k, y = c(0, p))
+@
+
+
+<<echo=FALSE, results=hide>>=
+# PREGUNTAS
+
+  # Función masa de probabilidad
+  fmp = c(p[1],diff(p))
+  
+  ######-
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  x = sample(1:k,1)
+  pquest = paste0("$P(X\\leq ",x, ")$")
+  # pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  psol = Fx(x)
+  solutions = append(solutions, psol)
+  
+  
+    ######-
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  x = sample(1:k,1)
+  pquest = paste0("$P(X = ",x, ")$")
+  # pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  psol = Fx(x)-Fx(x-1)
+  solutions = append(solutions, psol)
+
+  
+  ######-
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  x = sample(1:k,1)
+  pquest = paste0("$P(X > ",x, ")$")
+  # pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  psol = 1-Fx(x)
+  solutions = append(solutions, psol)
+  
+  
+  ######-
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  x = sample(1:k,1)
+  pquest = paste0("$P(X \\geq ",x, ")$")
+  # pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  psol = 1-Fx(x-1)
+  solutions = append(solutions, psol)
+  
+  
+    ######-
+  # Counter of answers
+  ans_i = tryCatch({sum(sapply(solutions, length))}, error = function(e) 0)
+  i = (ans_i+1)
+  
+  x = sample(1:k,1)
+  pquest = paste0("$P(X < ",x, ")$")
+  # pquest = paste0(pquest, "~##ANSWER",i, "##")
+  
+  questions = append(questions, pquest)
+  
+  psol = Fx(x-1)
+  solutions = append(solutions, psol)
+@
+
+<<>>=
+# Elegir 2 preguntas
+  s = sample(1:5, 2)
+  
+  questions = questions[s]
+  solutions = solutions[s]
+  cloze_type = cloze_type[s]
+@
+
+
+<<echo=FALSE, results=hide>>=
+# METAINFORMACION ----
+
+
+cloze_type = lapply(1:length(solutions), function(i){
+  if(is.null(cloze_type[[i]])){
+      if(is.character(solutions[[i]])){
+        'schoice'
+      }else{
+        rep('num', length(solutions[[i]]))
+      }
+  }else{
+    cloze_type[[i]]
+  }
+})
+   
+
+cloze_type = paste(unlist(cloze_type), collapse = '|')
+sol = paste(unlist(solutions), collapse = "|")
+@
+\begin{question}
+El siguiente gráfico corresponde a la función de distribución de una variable aleatoria $X$:
+
+<<eval = FALSE, fig=TRUE, height=4, width=5, echo=FALSE, eps=FALSE, results=hide>>=
+ plot(Fx, verticals = F, las = 1, lwd = 3, col = 'blue', xlab = "X", ylab = "F(X)", main = "", yaxt = "n")
+  
+  axis(2, at = c(0, p))
+  abline(v = 0:k, h = c(0, p), lty = "dotted", col = "grey")
+@
+
+
+<<fig=TRUE, height=3, width=4, echo=FALSE, eps=FALSE, results=hide>>=
+library(ggplot2)
+
+  
+  
+  p1 <- ggplot(data = data.frame(x = 1:k), aes(x)) +
+    theme_classic()+
+    geom_vline(xintercept = 0:k, linetype = "dotted", color = "grey") +
+  geom_hline(yintercept = p, linetype = "dotted", color = "grey")
+
+p2 = p1+geom_point(aes(y = p, colour = "B"))+
+  geom_segment(aes(y = p, xend = c(x[2:length(x)],NA), yend = p, colour = "B"), na.rm = T)+
+  geom_segment(aes(x = 0, y = 0, xend = 1, yend = 0, colour = "B"), na.rm = T)+
+  geom_segment(aes(x = k, y = 1, xend = k+1, yend = 1, colour = "B"), na.rm = T)+
+  labs(x = "X", y = "F(x)")+
+      theme(legend.position = "none")+
+      scale_y_continuous(expand = c(0.01, 0))+
+      expand_limits(y = 0, x = c(0, k+1))+
+  scale_y_continuous(breaks = c(0, p))+
+  scale_x_continuous(expand = c(0,0))
+p2
+
+
+p2
+@
+
+Calcula:
+\begin{itemize}
+<<echo = FALSE, results=tex>>=
+
+writeLines(c(
+paste0("\\item ", unlist(questions), " ~##ANSWER",1:2,"##~")
+))
+@
+\end{itemize}
+ 
+\end{question}
+
+
+
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{EC5}
+%% \exsection{VAD-grafico}
+%% \exextra[numwidth,logical]{6}
+
+

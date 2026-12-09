@@ -1,0 +1,294 @@
+<<echo=FALSE, results=hide>>=
+  # dat = read.csv('andarax.csv') # datos reales: simular a partir de su matriz de covarianzas
+
+## DATA GENERATION
+  scaleInterval = function(x, a, b){
+    ((x-min(x))/(max(x)-min(x))*(b-a))+a
+  }
+  
+  perturbacion = function(p){
+    m = matrix(runif(p*p, 0.1, 1.5), ncol = p) 
+    
+    m = m+t(m)-diag(diag(m)) # hacerla simetrica
+    m
+  }
+  
+
+
+create_table <- function() {
+    library(MASS)
+    
+    p = ncol(dat)
+    mp = perturbacion(p) # variacion multivarante
+    v = runif(1, 0.8, 1.4) # variacion univariante con respecto a los datos reales
+    
+    R = cov(dat)
+    R = R*mp # perturbar matriz de covarianzas
+    eigen(R)$value
+    R = Matrix::nearPD(R)$mat # matriz definida positiva
+    R
+    
+    
+    mu = sapply(dat, mean)*v
+    mins = sapply(dat, min)*v
+    maxs = sapply(dat, max)*v
+    
+    
+    
+    df = as.data.frame(mvrnorm(n=n, mu=mu, Sigma=R, empirical=TRUE))
+    df = as.data.frame(sapply(1:p, function(i){scaleInterval(df[,i], mins[i], maxs[i])})) # re-escalar variables
+    
+    colnames(df) = colnames(dat)
+    round(cor(df),3)
+    round(cor(dat),3)
+    
+    # Seleccionar 10 variables
+    id = sample(1:p, 10)
+    df2 = df[,id]
+    
+    return(df2)
+}
+
+
+
+n = sample(135:250,1)
+datos <- create_table()
+
+vars = colnames(datos)
+
+
+write.table(datos, 'acuifero.xls', row.names = F)
+
+
+
+
+
+## QUESTION/ANSWER GENERATION
+questions <- list()
+solutions <- list()
+options <- as.list(rep('',7))
+cloze_type <- as.list(rep('num',7))
+
+
+
+## APLICABILIDAD ACP ----
+
+questions[[1]] = paste0('¿Tiene sentido aplicar la técnica de ACP a este conjunto de datos?')
+
+op = c('Sí, ya que las variables están correlacionadas entre sí.',
+       'Sí, siempre y cuando se estandaricen las variables cuantitativas, ya que están medidas en diferentes escalas.',
+       'Sí, ya que las variables son incorreladas entre sí.',
+       'No, ya que el ACP solo se debe aplicar cuando las variables son independientes entre sí.',
+       'No, ya que el ACP solo es efectivo en variables cualitativas.',
+       'No, ya que el ACP solo es efectivo en variables que siguen una distribución normal.',
+       'Sí, ya que el número de variables es mayor que el número de observaciones.')
+
+k1 = sample(1:2, 1) # seleccionar una de las 2 verdaderas (1, y 2)
+k2 = sample(3:7, 3) # seleccionar 3 de las 5 falsas
+s = sample(1:4)
+
+sol = paste0(c(1, 0, 0, 0)[s], collapse = '')
+
+solutions[[1]] = sol
+options[[1]] = op[c(k1,k2)][s]
+cloze_type[[1]] = 'schoice'
+
+
+
+## ESCALAR DATOS -----
+k = sample(1:2,1)
+questions[[2]] = paste0('Antes de hacer el ACP, estandariza los datos para evitar que las variables de mayor magnitud dominen al resto. ¿Cuál es ',
+                        c('el valor medio', 'la desviación típica')[k],
+                        ' de la variable ',vars[1],' tras la estandarización?')
+sol = ifelse(k ==1, 0, 1)
+solutions[[2]] = sol
+
+## VARIABILIDAD I ----
+
+df = as.data.frame(scale(datos))
+
+acp = princomp(df)
+
+summary(acp)
+k = sample(seq(65, 95, 5),1)
+questions[[3]] = paste0('¿Cuántas componentes principales son necesarias para explicar al menos el ',k,'\\\\% de la variabilidad de los datos? Representa el gráfico que corrobora el resultado.')
+
+solutions[[3]] = unname(which(cumsum(acp$sdev^2/sum(acp$sdev^2)*100)>k)[1])
+
+## VARIABILIDAD II ----
+
+k = sample(1:7,1)
+questions[[4]] = paste0('¿Qué porcentaje de la variabilidad de los datos queda explicado por la ',k,'ª componente principal?')
+solutions[[4]] =unname((acp$sdev^2/sum(acp$sdev^2)*100)[k])
+
+## VARIABILIDAD III ----
+
+k = sample(3:7,1)
+questions[[5]] = paste0('¿Qué porcentaje de la variabilidad de los datos queda explicado por la suma de las ',k,' primeras componentes principales?')
+solutions[[5]] = unname(sum((acp$sdev^2/sum(acp$sdev^2)*100)[1:k]))
+
+## IMPORTANCIA ----
+k = sample(1:10,1)
+s = sample(1:2,1)
+
+questions[[6]] = paste0('Analiza la importancia de cada variable original en la ', k, 'ª componente principal. ¿Qué variable es la ', c('más', 'menos')[s], ' importante? Escribe solo el nombre de la variable, tal como aparece en el conjunto de datos.')
+
+print(acp$loadings, cutoff = 0, sort = T)
+
+pesos = acp$loadings
+class(pesos) = 'matrix'
+
+sol = sort(abs(pesos[,k]), decreasing = T)[c(1,10)][s]
+
+solutions[[6]] = names(sol)
+cloze_type[[6]] = 'string'
+
+## COMBINACION LINEAL -----
+k = sample(1:8,1)
+questions[[7]] = paste0('Completa la ecuación de la combinación lineal con la que se obtienen los valores de la ', k, 'ª componente principal.')
+
+
+w = pesos[,k]
+x = row.names(pesos)
+sg = ifelse(w>= 0, '+', '')
+sg[1] = ''
+paste0(sg, w, '*', x,collapse = ' ' )
+
+# eliminar 3 pesos
+s = sort(sample(2:8,3))
+
+w1 = round(w,3)
+ # w1[s] = c(' ##ANSWER7##', ' ##ANSWER8##', ' ##ANSWER9##')
+ w1[s] = c(' $ & ##ANSWER7## & $', ' $ & ##ANSWER8## & $', ' $ & ##ANSWER9## & $')
+ # w1[s] = c('$ ##ANSWER7## $', '$ ##ANSWER8## $', '$ ##ANSWER9## $')
+sg[s] = '+'
+sg[1] = ''
+ans7 = paste0('$Z_', k, '$ = & $', paste0(sg, w1, '*', x,collapse = ' ' ),'$')
+
+# ans7 = paste0('$Z_', k, '$ =  $', paste0(sg[1:5], w1[1:5], '*', x[1:5],collapse = ' ' ),'$',
+              # '& $',paste0(sg[6:10], w1[6:10], '*', x[6:10],collapse = ' ' ),'$')
+
+sol = unname(w[s])
+solutions[[7]] = round(sol,4)
+options[[7]] = rep('',3)
+cloze_type[[7]] = rep('num', 3)
+
+
+
+
+## REPRESENTACION GRAFICA ----
+
+
+library(factoextra)
+p1 = fviz_pca_var(acp, axes =c(1,2), repel = T)
+
+p1 = p1 + annotate("path",
+              x = cos(seq(0,2*pi,length.out=100)),
+              y = sin(seq(0,2*pi,length.out=100)))
+
+questions[[8]] = paste0('Analiza la correlación de cada variable original con las dos primeras componentes principales. Obtén la representación gráfica y, en base a ella, indica cuáles de las siguientes afirmaciones son correctas.')
+
+p2 = fviz_pca_ind(acp, axes =c(1,2))
+g = p1$data
+
+# Variable peor representada en CP1
+f1 = which.min(abs(g[,2]))
+min(abs(g[,2]))<0.02
+# Variable mejor representada en CP1
+v1 = which.max(abs(g[,2]))
+
+# Variable peor representada en CP2
+f2 = which.min(abs(g[,3]))
+min(abs(g[,3]))<0.02
+# Variable mejor representada en CP2
+v2 = which.max(abs(g[,3]))
+
+op2 = c(paste0('La variable ', vars[f1], ' presenta la menor correlación con la primera componente principal.'),
+        paste0('La variable ', vars[v1], ' muestra la mayor correlación con la primera componente principal.'),
+        paste0('La variable ', vars[f2], ' presenta la menor correlación con la segunda componente principal.'),
+        paste0('La variable ', vars[v2], ' muestra la mayor correlación con la segunda componente principal.'),
+        
+        paste0('La variable ', vars[f1], ' está altamente correlacionada con la primera componente principal.'),
+        paste0('La variable ', vars[v1], ' y la primera componente principal son prácticamente incorreladas.'),
+        paste0('La variable ', vars[f2], ' está altamente correlacionada con la segunda componente principal.'),
+        paste0('La variable ', vars[v2], ' y la segunda componente principal son prácticamente incorreladas.'))
+
+sol = c(rep(1,4), rep(0, 4))
+s = sample(c(sample(1:4,2), sample(5:8,2)))
+
+sol = paste0(sol[s], collapse = '')
+
+solutions[[8]] = sol
+options[[8]] = op2[s]
+cloze_type[[8]] = 'mchoice'
+
+## PREPARAR METAINFORMACION ----
+
+
+# ans = list(op1, "", list(rep("", 4)), list(rep("", 2)), "", "", "", "", list(rep("", 2)), "", "", op2, op3, op4, "", op5, op6, op7, list(rep("", 2)), "", "", "", op8, "")
+
+
+# options = unlist(ans)
+options = unlist(options)
+
+# cloze_type = list("schoice", "num", list(rep("num", 4)), list(rep("num", 2)), "num", "num", "num", "num",list(rep("num", 2)), "num", "num", "schoice","schoice", "mchoice", "string", "schoice", "schoice", "schoice",list(rep("num", 2)), "num","num", "num", "mchoice", "num")
+
+# cloze_type = cloze_type[-noSel]
+cloze_type = unlist(cloze_type)
+
+# questions = questions[-noSel]
+# solutions = solutions[-noSel]
+
+sol = paste(unlist(solutions), collapse = "|")
+cloze_type = paste(cloze_type, collapse = '|')
+
+@
+
+\begin{question}
+  El archivo \textbf{\url{acuifero.xls}} contiene 10 variables fisico-químicas medidas en \Sexpr{n} puntos de muestreo situados en diversos acuíferos de la provincia de Almería.
+
+
+Para tratar de condensar la información contenida en este conjunto de datos, realiza un análisis de componentes principales y 
+contesta a las siguientes preguntas usando \textbf{al menos 2 decimales}. Expresa el resultado en porcentaje SOLO si se pide explícitamente.
+
+
+\begin{enumerate}
+  \item \Sexpr{questions[[1]]} ~##ANSWER1##~
+  \item \Sexpr{questions[[2]]} ~##ANSWER2##~
+  \item \Sexpr{questions[[3]]} ~##ANSWER3##~ 
+  \item \Sexpr{questions[[4]]} ~##ANSWER4##~
+  \item \Sexpr{questions[[5]]} ~##ANSWER5##~
+  \item \Sexpr{questions[[6]]} ~##ANSWER6##~
+  \item \Sexpr{questions[[7]]} 
+ 
+<<echo=FALSE, results=tex>>=
+library(xtable)
+
+ # matrix(strsplit(ans7, '&')[[1]], nrow = 2, byrow = T)
+# matrix(strsplit(ans7, '&')[[1]], nrow = 2, byrow = T)
+print(xtable(matrix(strsplit(ans7, '&')[[1]], nrow = 1, byrow = T)), sanitize.text.function = function(x){x}, include.rownames = FALSE, include.colnames = F)
+# print(xtable(matrix(ans7, nrow = 1)), sanitize.text.function = function(x){x}, include.rownames = FALSE, include.colnames = F)
+
+@
+    \item \Sexpr{questions[[8]]} ~##ANSWER10##~
+
+
+<<echo=FALSE, results=tex>>=
+
+answerlist(options)
+
+@
+
+
+\end{enumerate}
+\end{question}
+
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{\Sexpr{cloze_type}}
+%% \exname{Tema9:ACP}
+%% \exsection{Autoevaluacion tema 9}
+%% \exextra[numwidth,logical]{6}

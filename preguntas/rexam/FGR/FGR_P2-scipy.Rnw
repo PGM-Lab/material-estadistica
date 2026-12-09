@@ -1,0 +1,428 @@
+% Descripción de la actividad
+<<echo=FALSE, results=hide>>=
+## Inicializar ----
+questions <- list()
+solutions <- list()
+options <- list()
+cloze_type <- list()
+
+
+# Número de opciones en las preguntas schoice
+num_opciones = 5 
+
+###########
+
+
+
+# Parámetros binomial
+n = sample(10:20, 1)
+x = sample(1:(n - 2), 1)
+p = sample(c(0.1, 0.2, 0.3, 0.4), 1)
+
+# Inicializamos los vectores vacíos
+claves = c()
+valores = c()
+
+# PMF (Masa de probabilidad)
+claves = c(claves, paste0("binom.pmf(", x, ", ", n, ", ", p, ")"))
+valores = c(valores, paste0("Probabilidad de que fallen exactamente ", x, " sensores de ", n, ", con una probabilidad de fallo de cada sensor de ", p))
+
+claves = c(claves, paste0("binom.pmf(", x + 1, ", ", n, ", ", p, ")"))
+valores = c(valores, paste0("Probabilidad de que fallen exactamente ", x + 1, " sensores de ", n, ", con una probabilidad de fallo de cada sensor de ", p))
+
+claves = c(claves, paste0("binom.pmf(", x, ", ", n, ", ", 1-p, ")"))
+valores = c(valores, paste0("Probabilidad de que fallen exactamente ", x, " sensores de ", n, ", con una probabilidad de fallo de cada sensor de ", 1-p))
+
+# PMF (Masa de probabilidad)
+claves = c(claves, paste0("binom.pmf(", x, ", ", n+1, ", ", p, ")"))
+valores = c(valores, paste0("Probabilidad de que fallen exactamente ", x, " sensores de ", n+1, ", con una probabilidad de fallo de cada sensor de ", p))
+
+# CDF (Probabilidad acumulada)
+claves = c(claves, paste0("binom.cdf(", x, ", ", n, ", ", p, ")"))
+valores = c(valores, paste0("Probabilidad de que fallen como máximo ", x, " sensores de ", n, ", con una probabilidad de fallo de cada sensor de ", p))
+
+claves = c(claves, paste0("1 - binom.cdf(", x, ", ", n, ", ", p, ")"))
+valores = c(valores, paste0("Probabilidad de que fallen estrictamente más de ", x, " sensores de ", n, ", con una probabilidad de fallo de cada sensor de ", p))
+
+claves = c(claves, paste0("binom.cdf(", x, ", ", n, ", ", 1-p, ")"))
+valores = c(valores, paste0("Probabilidad de que fallen como máximo ", x, " sensores de ", n, ", con una probabilidad de fallo de cada sensor de ", 1-p))
+
+claves = c(claves, paste0("1 - binom.cdf(", x, ", ", n, ", ", 1-p, ")"))
+valores = c(valores, paste0("Probabilidad de que fallen estrictamente más de ", x, " sensores de ", n, ", con una probabilidad de fallo de cada sensor de ", 1-p))
+
+claves = c(claves, paste0("binom.cdf(", x, ", ", n+1, ", ", p, ")"))
+valores = c(valores, paste0("Probabilidad de que fallen como máximo ", x, " sensores de ", n+1, ", con una probabilidad de fallo de cada sensor de ", p))
+
+
+# Media (Esperanza matemática)
+claves = c(claves, paste0("binom.mean(", n, ", ", p, ")"))
+valores = c(valores, paste0("Número medio esperado de sensores que fallan sobre un total de ", n, " sensores, con una probabilidad de fallo de cada sensor de ", p))
+
+claves = c(claves, paste0("binom.mean(", n, ", ", 1-p, ")"))
+valores = c(valores, paste0("Número medio esperado de sensores que fallan sobre un total de ", n, " sensores, con una probabilidad de fallo de cada sensor de ", 1-p))
+
+claves = c(claves, paste0("binom.mean(", n+1, ", ", p, ")"))
+valores = c(valores, paste0("Número medio esperado de sensores que fallan sobre un total de ", n+1, " sensores, con una probabilidad de fallo de cada sensor de ", p))
+
+
+# Creación del diccionario final
+expBinom = setNames(valores, claves)
+
+
+
+# Parámetros poisson
+lam = sample(c(0.2, 0.4, 1.5, 2), 1)
+x = sample(3:10, 1)
+
+# Inicializamos los vectores vacíos
+claves = c()
+valores = c()
+
+# PMF (Masa de probabilidad / Número exacto de fallos)
+claves = c(claves, paste0("poisson.pmf(", x, ", ", lam, ")"))
+valores = c(valores, paste0("Probabilidad de que un sensor sufra exactamente ", x, " fallos al año, con una media de ", lam, " fallos por año"))
+
+claves = c(claves, paste0("poisson.pmf(", x + 1, ", ", lam, ")"))
+valores = c(valores, paste0("Probabilidad de que un sensor sufra exactamente ", x + 1, " fallos al año, con una media de ", lam, " fallos por año"))
+
+claves = c(claves, paste0("poisson.pmf(", x, ", ", 1/lam, ")"))
+valores = c(valores, paste0("Probabilidad de que un sensor sufra exactamente ", x, " fallos al año, con una media de ", 1/lam, " fallos por año"))
+
+# CDF (Probabilidad acumulada / Como máximo x fallos)
+claves = c(claves, paste0("poisson.cdf(", x, ", ", lam, ")"))
+valores = c(valores, paste0("Probabilidad de que un sensor sufra como máximo ", x, " fallos al año, con una media de ", lam, " fallos por año"))
+
+
+claves = c(claves, paste0("poisson.cdf(", x-1, ", ", lam, ")"))
+valores = c(valores, paste0("Probabilidad de que un sensor sufra como máximo ", x-1, " fallos al año, con una media de ", lam, " fallos por año"))
+
+claves = c(claves, paste0("poisson.cdf(", x-1, ", ", 1/lam, ")"))
+valores = c(valores, paste0("Probabilidad de que un sensor sufra como máximo ", x-1, " fallos al año, con una media de ", 1/lam, " fallos por año"))
+
+claves = c(claves, paste0("poisson.cdf(", x-1, ", ", lam*2, ")"))
+valores = c(valores, paste0("Probabilidad de que un sensor sufra como máximo ", x-1, " fallos al año, con una media de ", lam*2, " fallos por año"))
+
+claves = c(claves, paste0("poisson.cdf(", x + 1, ", ", lam, ")"))
+valores = c(valores, paste0("Probabilidad de que un sensor sufra como máximo ", x + 1, " fallos al año, con una media de ", lam, " fallos por año"))
+
+claves = c(claves, paste0("poisson.cdf(", x, ", ", lam + 1, ")"))
+valores = c(valores, paste0("Probabilidad de que un sensor sufra como máximo ", x, " fallos al año, con una media de ", lam + 1, " fallos por año"))
+
+# SF / Complementario (Estrictamente más de x fallos)
+claves = c(claves, paste0("1 - poisson.cdf(", x, ", ", lam, ")"))
+valores = c(valores, paste0("Probabilidad de que un sensor sufra estrictamente más de ", x, " fallos al año, con una media de ", lam, " fallos por año"))
+
+claves = c(claves, paste0("1 - poisson.cdf(", x + 1, ", ", lam, ")"))
+valores = c(valores, paste0("Probabilidad de que un sensor sufra estrictamente más de ", x + 1, " fallos al año, con una media de ", lam, " fallos por año"))
+
+claves = c(claves, paste0("1 - poisson.cdf(", x, ", ", lam + 1, ")"))
+valores = c(valores, paste0("Probabilidad de que un sensor sufra estrictamente más de ", x, " fallos al año, con una media de ", lam + 1, " fallos por año"))
+
+# Media (Esperanza matemática)
+claves = c(claves, paste0("poisson.mean(", lam, ")"))
+valores = c(valores, paste0("Número medio esperado de fallos de un sensor al año, con parámetro $\\lambda = $ ", lam, ""))
+
+claves = c(claves, paste0("poisson.mean(", 1/lam, ")"))
+valores = c(valores, paste0("Número medio esperado de fallos de un sensor al año, con parámetro $\\lambda = $  ", 1/lam, ""))
+
+
+# Creación del diccionario final
+
+expPoisson = setNames(valores, claves)
+
+##########
+
+# Parámetros geométrica
+p = sample(c(0.1, 0.2, 0.3, 0.4), 1)
+x = sample(3:10, 1)
+
+# Inicializamos los vectores vacíos
+claves = c()
+valores = c()
+
+# PMF (Masa de probabilidad / Primer fallo exactamente en el intento x)
+claves = c(claves, paste0("geom.pmf(", x, ", p = ", p, ")"))
+valores = c(valores, paste0("Probabilidad de que el primer fallo del sensor ocurra exactamente en la prueba ", x, ", con una probabilidad de fallo por prueba de ", p))
+
+claves = c(claves, paste0("geom.pmf(", x + 1, ", p = ", p, ")"))
+valores = c(valores, paste0("Probabilidad de que el primer fallo del sensor ocurra exactamente en la prueba ", x + 1, ", con una probabilidad de fallo por prueba de ", p))
+
+claves = c(claves, paste0("geom.pmf(", x, ", p = ", 1-p, ")"))
+valores = c(valores, paste0("Probabilidad de que el primer fallo del sensor ocurra exactamente en la prueba ", x, ", con una probabilidad de fallo por prueba de ", 1-p))
+
+# CDF (Probabilidad acumulada / Primer fallo en las primeras x pruebas)
+claves = c(claves, paste0("geom.cdf(", x, ", p = ", p, ")"))
+valores = c(valores, paste0("Probabilidad de que el primer fallo del sensor ocurra como máximo en la prueba ", x, ", con una probabilidad de fallo por prueba de ", p))
+
+claves = c(claves, paste0("geom.cdf(", x-1, ", p = ", p, ")"))
+valores = c(valores, paste0("Probabilidad de que el primer fallo del sensor ocurra como máximo en la prueba ", x-1, ", con una probabilidad de fallo por prueba de ", p))
+
+claves = c(claves, paste0("geom.cdf(", x + 1, ", p = ", p, ")"))
+valores = c(valores, paste0("Probabilidad de que el primer fallo del sensor ocurra como máximo en la prueba ", x + 1, ", con una probabilidad de fallo por prueba de ", p))
+
+claves = c(claves, paste0("1 - geom.cdf(", x, ", p = ", p, ")"))
+valores = c(valores, paste0("Probabilidad de que el primer fallo del sensor ocurra estrictamente después de la prueba ", x, ", con una probabilidad de fallo por prueba de ", p))
+
+claves = c(claves, paste0("1 - geom.cdf(", x, ", p = ", 1-p, ")"))
+valores = c(valores, paste0("Probabilidad de que el primer fallo del sensor ocurra estrictamente después de la prueba ", x, ", con una probabilidad de fallo por prueba de ", 1-p))
+
+# Media (Esperanza matemática / Número medio de pruebas hasta el primer fallo)
+claves = c(claves, paste0("geom.mean(p = ", p, ")"))
+valores = c(valores, paste0("Número medio esperado de pruebas hasta obtener el primer fallo del sensor, con una probabilidad de fallo por prueba de ", p))
+
+claves = c(claves, paste0("geom.mean(p = ", 1-p, ")"))
+valores = c(valores, paste0("Número medio esperado de pruebas hasta obtener el primer fallo del sensor, con una probabilidad de fallo por prueba de ", 1-p))
+
+# Creación del diccionario final
+expGeom = setNames(valores, claves)
+print(expGeom)
+
+
+########
+
+comprobar_unicidad = function(expl) {
+  # 1. Comprobar claves duplicadas (nombres del vector)
+  claves = names(expl)
+  if (is.null(claves) || anyDuplicated(claves) > 0) {
+    dup_claves = unique(claves[duplicated(claves)])
+    stop(paste0("Error: Se encontraron claves duplicadas en el diccionario: ", 
+                paste(dup_claves, collapse = ", ")))
+  }
+  
+  # 2. Comprobar valores duplicados (contenido del vector)
+  valores = unname(expl)
+  if (anyDuplicated(valores) > 0) {
+    dup_valores = unique(valores[duplicated(valores)])
+    stop(paste0("Error: Se encontraron valores duplicados en el diccionario: ", 
+                paste(dup_valores, collapse = ", ")))
+  }
+  
+  #message("Validación correcta: No hay claves ni valores duplicados.")
+  return(TRUE)
+}
+
+
+generar_pregunta= function(expl, num = 5, enunciado_func = TRUE) {
+  
+  # Seleccionar y barajar entradas
+  sub_expl = sample(expl, size = num)
+  claves = names(sub_expl)
+  valores = unname(sub_expl)
+  
+  if (enunciado_func) {
+    # Pregunta sobre la función, las opciones son las explicaciones
+    preg = paste0("La sentencia \"", claves[1], "\" permite: ")
+    op = valores
+    sol = valores[1]
+  } else {
+    # Pregunta sobre el problema, las opciones son las sentencias
+    valor_min = paste0(tolower(substr(valores[1], 1, 1)), substr(valores[1], 2, nchar(valores[1])))
+    preg = paste0("Indica la sentencia para calcular: ", valor_min)
+    op = claves
+    sol = claves[1]
+  }
+  
+  # Retornar los elementos generados
+  return(list(
+    enunciado = preg,
+    opciones = op
+  ))
+}
+
+
+
+comprobar_unicidad(expGeom)
+comprobar_unicidad(expBinom)
+comprobar_unicidad(expPoisson)
+
+
+
+
+@
+
+<<echo=FALSE, results=hide>>=
+
+###### PREGUNTA binomial 1 ######
+sub_i = length(questions) + 1
+
+preg = generar_pregunta(expBinom, num=num_opciones, enunciado_func = F)
+pquest = paste0(preg$enunciado," \\\\ \n\n ##ANSWER", sub_i, "##")
+
+op = preg$opciones
+sol = numeric(length(op))
+sol[1] = 1 
+
+s = sample(1:length(sol))
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol[s]))
+options[[length(solutions)]] = op[s]
+cloze_type[[length(solutions)]] = 'schoice'
+
+
+@
+
+
+
+<<echo=FALSE, results=hide>>=
+
+###### PREGUNTA binomial 2 ######
+sub_i = length(questions) + 1
+
+preg = generar_pregunta(expBinom, num=num_opciones, enunciado_func = T)
+pquest = paste0(preg$enunciado," \\\\ \n\n ##ANSWER", sub_i, "##")
+
+op = preg$opciones
+sol = numeric(length(op))
+sol[1] = 1 
+
+s = sample(1:length(sol))
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol[s]))
+options[[length(solutions)]] = op[s]
+cloze_type[[length(solutions)]] = 'schoice'
+
+
+@
+
+
+
+<<echo=FALSE, results=hide>>=
+
+###### PREGUNTA poisson 1 ######
+sub_i = length(questions) + 1
+
+preg = generar_pregunta(expPoisson, num=num_opciones, enunciado_func = F)
+pquest = paste0(preg$enunciado," \\\\ \n\n ##ANSWER", sub_i, "##")
+
+op = preg$opciones
+sol = numeric(length(op))
+sol[1] = 1 
+
+s = sample(1:length(sol))
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol[s]))
+options[[length(solutions)]] = op[s]
+cloze_type[[length(solutions)]] = 'schoice'
+
+
+@
+
+
+
+<<echo=FALSE, results=hide>>=
+
+###### PREGUNTA poisson 2 ######
+sub_i = length(questions) + 1
+
+preg = generar_pregunta(expPoisson, num=num_opciones, enunciado_func = T)
+pquest = paste0(preg$enunciado," \\\\ \n\n ##ANSWER", sub_i, "##")
+
+op = preg$opciones
+sol = numeric(length(op))
+sol[1] = 1 
+
+s = sample(1:length(sol))
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol[s]))
+options[[length(solutions)]] = op[s]
+cloze_type[[length(solutions)]] = 'schoice'
+
+
+@
+
+
+<<echo=FALSE, results=hide>>=
+
+###### PREGUNTA geométrica 1 ######
+sub_i = length(questions) + 1
+
+preg = generar_pregunta(expGeom, num=num_opciones, enunciado_func = F)
+pquest = paste0(preg$enunciado," \\\\ \n\n ##ANSWER", sub_i, "##")
+
+op = preg$opciones
+sol = numeric(length(op))
+sol[1] = 1 
+
+s = sample(1:length(sol))
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol[s]))
+options[[length(solutions)]] = op[s]
+cloze_type[[length(solutions)]] = 'schoice'
+
+
+@
+
+
+
+<<echo=FALSE, results=hide>>=
+
+###### PREGUNTA geométrica 2 ######
+sub_i = length(questions) + 1
+
+preg = generar_pregunta(expGeom, num=num_opciones, enunciado_func = T)
+pquest = paste0(preg$enunciado," \\\\ \n\n ##ANSWER", sub_i, "##")
+
+op = preg$opciones
+sol = numeric(length(op))
+sol[1] = 1 
+
+s = sample(1:length(sol))
+
+questions = append(questions, pquest)
+solutions = append(solutions, list(sol[s]))
+options[[length(solutions)]] = op[s]
+cloze_type[[length(solutions)]] = 'schoice'
+
+
+@
+
+<<echo=FALSE, results=hide>>=
+
+## Preparar metainformación Cloze
+sol_string = paste(
+  sapply(seq_along(solutions), function(k) {
+    if(cloze_type[[k]] == "schoice") {
+      paste(solutions[[k]], collapse = "")
+    } else {
+      as.character(solutions[[k]])
+    }
+  }),
+  collapse = "|"
+)
+
+cloze_string = paste(cloze_type, collapse = "|")
+
+# Desenrollar todas las opciones en un único vector plano para answerlist
+all_options = unlist(options)
+@
+
+\begin{question}
+
+Utilizando el módulo \texttt{scipy.stats}, responde a las siguientes preguntas sobre las distribuciones binomial, geométrica y Poisson.
+
+\begin{enumerate}
+<<echo = FALSE, results=tex>>=
+for(k in 1:length(questions)){
+  cat(paste0("\\item ", questions[[k]], "\n\n"))
+}
+@
+\end{enumerate}
+
+<<echo=FALSE, results=tex>>=
+answerlist(all_options, markup = "latex")
+@
+
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol_string}}
+%% \exclozetype{\Sexpr{cloze_string}}
+%% \extol{0.01}
+%% \exname{scipy}
+%% \exsection{P2/scipy}

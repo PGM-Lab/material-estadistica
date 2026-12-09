@@ -1,0 +1,53 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Ejercicio: Ciclismo y natación (versión aleatoria)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+<<include=FALSE, echo=FALSE>>=
+# --- Generación aleatoria de parámetros ---
+set.seed(NULL)
+
+A <- round(runif(1, 0.3, 0.6),2)  # ciclismo
+B <- round(runif(1, 0.2, 0.5),2)  # natación
+AB <- round(runif(1, 0.1, min(A, B) - 0.05),2)
+
+solutions <- rep(list(""), 2)
+
+# Cálculos
+P_union <- A + B - AB
+P_ninguno <- 1 - P_union
+
+## Preguntas
+solutions[1] = round(P_union,2)
+solutions[2] = round(P_ninguno,2)
+sol = paste(solutions, collapse = '|')
+@
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Enunciado
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{question}
+
+En un club deportivo:
+\begin{itemize}
+  \item La probabilidad de que un socio practique ciclismo es \Sexpr{A}.
+  \item La probabilidad de que practique natación es \Sexpr{B}.
+  \item La probabilidad de que practique ambos deportes es \Sexpr{AB}.
+\end{itemize}
+
+Calcula las siguientes probabilidades (Expresa el resultado con 2 decimales):
+
+\begin{itemize}
+\item Que un socio practique \textbf{ciclismo o natación}: ~##ANSWER1##~
+\item Que un socio \textbf{no practique ninguno} de los dos deportes: ~##ANSWER2##~
+\end{itemize}
+
+\end{question}
+
+%% META-INFORMATION
+%% \extype{cloze}
+%% \exsolution{\Sexpr{sol}}
+%% \extol{0.01}
+%% \exclozetype{num|num|}
+%% \exname{EC3}
+%% \exsection{probabilidad}
