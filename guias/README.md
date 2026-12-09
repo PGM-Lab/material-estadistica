@@ -1,4 +1,15 @@
-# material-estadistica
+## Guías de Estudio por Asignatura
+
+| Abreviatura | Asignatura | Titulación |
+| :--- | :--- | :--- |
+| **CAFD** | Estadística aplicada a la Actividad Física y el Deporte *(Estadística Aplicada a las CDAF)* | Grado en Ciencias de la Actividad Física y del Deporte |
+| **ECO** | Estadística *(Statistics – English Group)* | Grados en ADE, Economía, Finanzas y Contabilidad, y Marketing e Investigación de Mercados |
+| **ECO-EA** | Estadística Avanzada *(Advanced Statistics – English Group)* | Grados en ADE, Economía, Finanzas y Contabilidad, y Marketing e Investigación de Mercados |
+| **EINDUS** | Estadística | Grados en Ingeniería Mecánica, Eléctrica, Electrónica Industrial y Automática, y Química Industrial |
+| **EINF** | Estadística | Grado en Ingeniería Informática |
+| **FGR** | Fiabilidad y Gestión de Riesgos | Grado en Ingeniería Informática |
+| **MI** | Metodología de Investigación | Grado en Enfermería |
+
 
 
 
